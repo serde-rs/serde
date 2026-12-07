@@ -1430,6 +1430,47 @@ fn test_number_from_string() {
 }
 
 #[test]
+fn test_long_string_error_is_truncated() {
+    use serde::de::{Error as _, Unexpected};
+
+    // A 1 MiB string used to produce a >6 MiB error message (serde#3125).
+    let input = "\u{7f}".repeat(1 << 20);
+    let error = serde::de::value::Error::invalid_type(Unexpected::Str(&input), &"u32");
+    let message = error.to_string();
+    assert!(
+        message.len() < 2048,
+        "error message must stay bounded, got {} bytes",
+        message.len()
+    );
+    assert!(message.ends_with("... and 1048320 more bytes, expected u32"));
+}
+
+#[test]
+fn test_long_string_error_truncates_on_char_boundary() {
+    use serde::de::{Error as _, Unexpected};
+
+    let input = format!("{}é{}", "x".repeat(255), "y".repeat(10));
+    let error = serde::de::value::Error::invalid_type(Unexpected::Str(&input), &"u32");
+    let message = error.to_string();
+
+    assert!(message.starts_with(&format!("invalid type: string \"{}\"", "x".repeat(255))));
+    assert!(message.ends_with("... and 12 more bytes, expected u32"));
+}
+
+#[test]
+fn test_short_string_error_is_not_truncated() {
+    use serde::de::{Error as _, Unexpected};
+
+    // At or below the cap the message is unchanged, including the closing quote.
+    let input = "x".repeat(256);
+    let error = serde::de::value::Error::invalid_type(Unexpected::Str(&input), &"u32");
+    assert_eq!(
+        error.to_string(),
+        format!("invalid type: string \"{}\", expected u32", input)
+    );
+}
+
+#[test]
 fn test_integer_from_float() {
     assert_de_tokens_error::<isize>(
         &[Token::F32(0.0)],
