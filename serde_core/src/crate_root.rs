@@ -94,13 +94,11 @@ macro_rules! crate_root {
             #[cfg(feature = "std")]
             pub use std::time::{SystemTime, UNIX_EPOCH};
 
-            #[cfg(all(feature = "std", no_target_has_atomic, not(no_std_atomic)))]
+            #[cfg(all(feature = "std", no_target_has_atomic))]
             pub use std::sync::atomic::{
-                AtomicBool, AtomicI16, AtomicI32, AtomicI8, AtomicIsize, AtomicU16, AtomicU32,
-                AtomicU8, AtomicUsize, Ordering,
+                AtomicBool, AtomicI16, AtomicI32, AtomicI64, AtomicI8, AtomicIsize, AtomicU16,
+                AtomicU32, AtomicU64, AtomicU8, AtomicUsize, Ordering,
             };
-            #[cfg(all(feature = "std", no_target_has_atomic, not(no_std_atomic64)))]
-            pub use std::sync::atomic::{AtomicI64, AtomicU64};
 
             #[cfg(all(feature = "std", not(no_target_has_atomic)))]
             pub use std::sync::atomic::Ordering;

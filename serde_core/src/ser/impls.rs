@@ -1006,7 +1006,7 @@ where
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#[cfg(all(feature = "std", not(no_std_atomic)))]
+#[cfg(feature = "std")]
 macro_rules! atomic_impl {
     ($($ty:ident $size:expr)*) => {
         $(
@@ -1025,21 +1025,17 @@ macro_rules! atomic_impl {
     }
 }
 
-#[cfg(all(feature = "std", not(no_std_atomic)))]
+#[cfg(feature = "std")]
 atomic_impl! {
     AtomicBool "8"
     AtomicI8 "8"
     AtomicI16 "16"
     AtomicI32 "32"
+    AtomicI64 "64"
     AtomicIsize "ptr"
     AtomicU8 "8"
     AtomicU16 "16"
     AtomicU32 "32"
-    AtomicUsize "ptr"
-}
-
-#[cfg(all(feature = "std", not(no_std_atomic64)))]
-atomic_impl! {
-    AtomicI64 "64"
     AtomicU64 "64"
+    AtomicUsize "ptr"
 }
