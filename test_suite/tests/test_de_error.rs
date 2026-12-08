@@ -4,7 +4,7 @@
     clippy::unreadable_literal
 )]
 
-use serde::de::{Deserialize, IntoDeserializer};
+use serde::de::{Deserialize, Error as _, IntoDeserializer, Unexpected};
 use serde_derive::Deserialize;
 use serde_test::{assert_de_tokens_error, Token};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -14,6 +14,36 @@ use std::num::{
     NonZeroU16, NonZeroU32, NonZeroU64, NonZeroU8, NonZeroUsize, Wrapping,
 };
 use std::time::{Duration, SystemTime};
+
+#[test]
+fn test_unexpected_long_string_is_truncated() {
+    let s = "\u{7f}".repeat(1024);
+    let err = serde::de::value::Error::invalid_type(Unexpected::Str(&s), &"u32");
+    let message = err.to_string();
+
+    assert!(
+        message.len() < 2 * 1024,
+        "message was {} bytes",
+        message.len()
+    );
+    assert!(message.contains("(1024 bytes)"));
+}
+
+#[test]
+fn test_unexpected_multibyte_string_truncates_on_char_boundary() {
+    // 300 bytes; 256 is not a UTF-8 boundary, so the cap must move back to 255.
+    let s = "€".repeat(100);
+    let err = serde::de::value::Error::invalid_type(Unexpected::Str(&s), &"u32");
+    let message = err.to_string();
+
+    assert!(
+        message.len() < 2 * 1024,
+        "message was {} bytes",
+        message.len()
+    );
+    assert!(message.contains("(300 bytes)"));
+    assert!(message.contains('€'));
+}
 
 #[derive(Copy, Clone, PartialEq, Debug, Deserialize)]
 struct UnitStruct;
