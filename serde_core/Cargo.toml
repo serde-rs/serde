@@ -11,7 +11,7 @@ homepage = "https://serde.rs"
 keywords = ["serde", "serialization", "no_std"]
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/serde-rs/serde"
-rust-version = "1.56"
+rust-version = "1.58"
 
 [dev-dependencies]
 serde = { version = "1", path = "../serde" }
