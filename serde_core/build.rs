@@ -33,12 +33,6 @@ fn main() {
         println!("cargo:rustc-check-cfg=cfg(no_core_net)");
         println!("cargo:rustc-check-cfg=cfg(no_core_num_saturating)");
         println!("cargo:rustc-check-cfg=cfg(no_diagnostic_namespace)");
-        println!("cargo:rustc-check-cfg=cfg(no_serde_derive)");
-    }
-
-    // Current minimum supported version of serde_derive crate is Rust 1.71.
-    if minor < 71 {
-        println!("cargo:rustc-cfg=no_serde_derive");
     }
 
     // Support for core::num::Saturating and std::num::Saturating stabilized in Rust 1.74

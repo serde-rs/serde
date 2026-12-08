@@ -232,7 +232,6 @@ macro_rules! crate_root {
         // performed implicitly by the `?` operator or the standard library's `try!`
         // macro. This simplified macro gives a 5.5% improvement in compile time
         // compared to standard `try!`, and 9% improvement compared to `?`.
-        #[cfg(not(no_serde_derive))]
         macro_rules! tri {
             ($expr:expr) => {
                 match $expr {
