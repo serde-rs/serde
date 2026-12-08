@@ -79,12 +79,12 @@ jobs:
         if: matrix.os != 'windows'
 
   build:
-    name: Rust 1.64.0
+    name: Rust 1.65.0
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@1.64
+      - uses: dtolnay/rust-toolchain@1.65
       - run: sed -i '/"test_suite"/d' Cargo.toml
       - run: cd serde && cargo build --features rc
       - run: cd serde && cargo build --no-default-features
