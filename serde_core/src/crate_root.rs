@@ -94,23 +94,17 @@ macro_rules! crate_root {
             #[cfg(feature = "std")]
             pub use std::time::{SystemTime, UNIX_EPOCH};
 
-            #[cfg(all(feature = "std", no_target_has_atomic))]
-            pub use std::sync::atomic::{
-                AtomicBool, AtomicI16, AtomicI32, AtomicI64, AtomicI8, AtomicIsize, AtomicU16,
-                AtomicU32, AtomicU64, AtomicU8, AtomicUsize, Ordering,
-            };
-
-            #[cfg(all(feature = "std", not(no_target_has_atomic)))]
+            #[cfg(feature = "std")]
             pub use std::sync::atomic::Ordering;
-            #[cfg(all(feature = "std", not(no_target_has_atomic), target_has_atomic = "8"))]
+            #[cfg(all(feature = "std", target_has_atomic = "8"))]
             pub use std::sync::atomic::{AtomicBool, AtomicI8, AtomicU8};
-            #[cfg(all(feature = "std", not(no_target_has_atomic), target_has_atomic = "16"))]
+            #[cfg(all(feature = "std", target_has_atomic = "16"))]
             pub use std::sync::atomic::{AtomicI16, AtomicU16};
-            #[cfg(all(feature = "std", not(no_target_has_atomic), target_has_atomic = "32"))]
+            #[cfg(all(feature = "std", target_has_atomic = "32"))]
             pub use std::sync::atomic::{AtomicI32, AtomicU32};
-            #[cfg(all(feature = "std", not(no_target_has_atomic), target_has_atomic = "64"))]
+            #[cfg(all(feature = "std", target_has_atomic = "64"))]
             pub use std::sync::atomic::{AtomicI64, AtomicU64};
-            #[cfg(all(feature = "std", not(no_target_has_atomic), target_has_atomic = "ptr"))]
+            #[cfg(all(feature = "std", target_has_atomic = "ptr"))]
             pub use std::sync::atomic::{AtomicIsize, AtomicUsize};
 
             #[cfg(not(no_core_num_saturating))]

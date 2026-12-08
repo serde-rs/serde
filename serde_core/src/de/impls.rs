@@ -3103,7 +3103,7 @@ where
 macro_rules! atomic_impl {
     ($($ty:ident $size:expr)*) => {
         $(
-            #[cfg(any(no_target_has_atomic, target_has_atomic = $size))]
+            #[cfg(target_has_atomic = $size)]
             #[cfg_attr(docsrs, doc(cfg(all(feature = "std", target_has_atomic = $size))))]
             impl<'de> Deserialize<'de> for $ty {
                 fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>

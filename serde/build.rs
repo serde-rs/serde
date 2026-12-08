@@ -40,7 +40,6 @@ fn main() {
         println!("cargo:rustc-check-cfg=cfg(no_core_num_saturating)");
         println!("cargo:rustc-check-cfg=cfg(no_diagnostic_namespace)");
         println!("cargo:rustc-check-cfg=cfg(no_serde_derive)");
-        println!("cargo:rustc-check-cfg=cfg(no_target_has_atomic)");
     }
 
     // Current minimum supported version of serde_derive crate is Rust 1.71.
