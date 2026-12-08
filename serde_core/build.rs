@@ -57,10 +57,10 @@ fn main() {
             || target.starts_with("mips64el")
             || target.starts_with("riscv64");
         let has_atomic32 = has_atomic64 || emscripten;
-        if minor < 34 || !has_atomic64 {
+        if !has_atomic64 {
             println!("cargo:rustc-cfg=no_std_atomic64");
         }
-        if minor < 34 || !has_atomic32 {
+        if !has_atomic32 {
             println!("cargo:rustc-cfg=no_std_atomic");
         }
     }
