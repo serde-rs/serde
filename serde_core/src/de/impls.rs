@@ -773,10 +773,10 @@ impl<'de: 'a, 'a> Deserialize<'de> for &'a [u8] {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#[cfg(any(feature = "std", all(not(no_core_cstr), feature = "alloc")))]
+#[cfg(any(feature = "std", feature = "alloc"))]
 struct CStringVisitor;
 
-#[cfg(any(feature = "std", all(not(no_core_cstr), feature = "alloc")))]
+#[cfg(any(feature = "std", feature = "alloc"))]
 impl<'de> Visitor<'de> for CStringVisitor {
     type Value = CString;
 
@@ -827,7 +827,7 @@ impl<'de> Visitor<'de> for CStringVisitor {
     }
 }
 
-#[cfg(any(feature = "std", all(not(no_core_cstr), feature = "alloc")))]
+#[cfg(any(feature = "std", feature = "alloc"))]
 #[cfg_attr(docsrs, doc(cfg(any(feature = "std", feature = "alloc"))))]
 impl<'de> Deserialize<'de> for CString {
     fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
@@ -856,7 +856,7 @@ macro_rules! forwarded_impl {
 }
 
 forwarded_impl! {
-    #[cfg(any(feature = "std", all(not(no_core_cstr), feature = "alloc")))]
+    #[cfg(any(feature = "std", feature = "alloc"))]
     #[cfg_attr(docsrs, doc(cfg(any(feature = "std", feature = "alloc"))))]
     (), Box<CStr>, CString::into_boxed_c_str
 }

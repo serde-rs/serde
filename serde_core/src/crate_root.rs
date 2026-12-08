@@ -19,6 +19,7 @@ macro_rules! crate_root {
 
             pub use self::core::cell::{Cell, RefCell};
             pub use self::core::cmp::Reverse;
+            pub use self::core::ffi::CStr;
             pub use self::core::fmt::{self, Debug, Display, Write as FmtWrite};
             pub use self::core::marker::PhantomData;
             pub use self::core::num::Wrapping;
@@ -61,12 +62,7 @@ macro_rules! crate_root {
             #[cfg(feature = "std")]
             pub use std::collections::{BTreeMap, BTreeSet, BinaryHeap, LinkedList, VecDeque};
 
-            #[cfg(all(not(no_core_cstr), not(feature = "std")))]
-            pub use self::core::ffi::CStr;
-            #[cfg(feature = "std")]
-            pub use std::ffi::CStr;
-
-            #[cfg(all(not(no_core_cstr), feature = "alloc", not(feature = "std")))]
+            #[cfg(all(feature = "alloc", not(feature = "std")))]
             pub use alloc::ffi::CString;
             #[cfg(feature = "std")]
             pub use std::ffi::CString;
