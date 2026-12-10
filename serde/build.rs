@@ -37,12 +37,19 @@ fn main() {
         println!("cargo:rustc-check-cfg=cfg(no_core_net)");
         println!("cargo:rustc-check-cfg=cfg(no_core_num_saturating)");
         println!("cargo:rustc-check-cfg=cfg(no_diagnostic_namespace)");
+        println!("cargo:rustc-check-cfg=cfg(no_never_type)");
     }
 
     // Support for the `#[diagnostic]` tool attribute namespace
     // https://blog.rust-lang.org/2024/05/02/Rust-1.78.0.html#diagnostic-attributes
     if minor < 78 {
         println!("cargo:rustc-cfg=no_diagnostic_namespace");
+    }
+
+    // Support for the never type stabilized in 1.100.
+    // https://blog.rust-lang.org/2026/11/12/Rust-1.100.0/#never-type
+    if minor < 100 {
+        println!("cargo:rustc-cfg=no_never_type");
     }
 }
 
