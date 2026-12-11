@@ -1668,6 +1668,45 @@ pub trait Visitor<'de>: Sized {
     /// `Deserializer`.
     ///
     /// The default implementation fails with a type error.
+    ///
+    /// # Example
+    ///
+    /// Suppose we are deserializing a newtype struct whose content is a
+    /// `f64`. A newtype struct is transparent, so the `Deserializer` given
+    /// to this method is ready to deserialize the content inside the
+    /// newtype struct; the inner value can be deserialized from it
+    /// directly.
+    ///
+    /// ```edition2021
+    /// use serde::de::{Deserialize, Deserializer, Visitor};
+    /// use std::fmt;
+    ///
+    /// struct Temperature(f64);
+    ///
+    /// struct TemperatureVisitor;
+    ///
+    /// impl<'de> Visitor<'de> for TemperatureVisitor {
+    ///     type Value = Temperature;
+    ///
+    ///     fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+    ///         formatter.write_str("a temperature")
+    ///     }
+    ///
+    ///     fn visit_newtype_struct<D>(self, deserializer: D) -> Result<Self::Value, D::Error>
+    ///     where
+    ///         D: Deserializer<'de>,
+    ///     {
+    ///         f64::deserialize(deserializer).map(Temperature)
+    ///     }
+    /// }
+    ///
+    /// # fn main() -> Result<(), serde::de::value::Error> {
+    /// let temperature = TemperatureVisitor
+    ///     .visit_newtype_struct(serde::de::value::F64Deserializer::new(3.5))?;
+    /// assert_eq!(temperature.0, 3.5);
+    /// # Ok(())
+    /// # }
+    /// ```
     fn visit_newtype_struct<D>(self, deserializer: D) -> Result<Self::Value, D::Error>
     where
         D: Deserializer<'de>,
@@ -1701,6 +1740,65 @@ pub trait Visitor<'de>: Sized {
     /// The input contains an enum.
     ///
     /// The default implementation fails with a type error.
+    ///
+    /// # Example
+    ///
+    /// Suppose an input is an externally tagged enum with unit variants and
+    /// newtype variants. The `EnumAccess` given to this method is used to
+    /// get the name of the variant that the input contained, along with a
+    /// `VariantAccess` for deserializing the data of that variant.
+    ///
+    /// ```edition2021
+    /// use serde::de::{self, EnumAccess, VariantAccess, Visitor};
+    /// use std::fmt;
+    ///
+    /// enum Color {
+    ///     Red,
+    ///     Custom(u32),
+    /// }
+    ///
+    /// const VARIANTS: &[&str] = &["Red", "Custom"];
+    ///
+    /// struct ColorVisitor;
+    ///
+    /// impl<'de> Visitor<'de> for ColorVisitor {
+    ///     type Value = Color;
+    ///
+    ///     fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+    ///         formatter.write_str("a color")
+    ///     }
+    ///
+    ///     fn visit_enum<A>(self, data: A) -> Result<Self::Value, A::Error>
+    ///     where
+    ///         A: EnumAccess<'de>,
+    ///     {
+    ///         // Get the variant name from the input, plus a way to
+    ///         // deserialize the data of that variant.
+    ///         let (variant, variant_access) = data.variant::<String>()?;
+    ///         match &*variant {
+    ///             // The input variant had no data.
+    ///             "Red" => variant_access.unit_variant().map(|()| Color::Red),
+    ///             // The input variant had a single `u32`.
+    ///             "Custom" => variant_access.newtype_variant().map(Color::Custom),
+    ///             // The input contained an unrecognized variant name.
+    ///             unknown => Err(de::Error::unknown_variant(unknown, VARIANTS)),
+    ///         }
+    ///     }
+    /// }
+    ///
+    /// # fn main() -> Result<(), serde::de::value::Error> {
+    /// let color = ColorVisitor
+    ///     .visit_enum(serde::de::value::StrDeserializer::new("Red"))?;
+    /// assert!(matches!(color, Color::Red));
+    /// // An unrecognized variant name produces an error.
+    /// assert!(ColorVisitor
+    ///     .visit_enum(
+    ///         serde::de::value::StrDeserializer::<serde::de::value::Error>::new("Green"),
+    ///     )
+    ///     .is_err());
+    /// # Ok(())
+    /// # }
+    /// ```
     fn visit_enum<A>(self, data: A) -> Result<Self::Value, A::Error>
     where
         A: EnumAccess<'de>,
