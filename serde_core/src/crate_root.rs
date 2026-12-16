@@ -17,6 +17,9 @@ macro_rules! crate_root {
             #[cfg(any(feature = "std", feature = "alloc"))]
             pub use self::core::{cmp, mem};
 
+            #[cfg(all(not(no_allocator_api), any(feature = "std", feature = "alloc")))]
+            pub use self::core::alloc::Allocator;
+
             pub use self::core::cell::{Cell, RefCell};
             pub use self::core::cmp::Reverse;
             pub use self::core::ffi::CStr;

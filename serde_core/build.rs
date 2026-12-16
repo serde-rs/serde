@@ -29,6 +29,7 @@ fn main() {
 
     if minor >= 77 {
         println!("cargo:rustc-check-cfg=cfg(if_docsrs_then_no_serde_core)");
+        println!("cargo:rustc-check-cfg=cfg(no_allocator_api)");
         println!("cargo:rustc-check-cfg=cfg(no_core_error)");
         println!("cargo:rustc-check-cfg=cfg(no_core_net)");
         println!("cargo:rustc-check-cfg=cfg(no_core_num_saturating)");
@@ -57,6 +58,11 @@ fn main() {
     // https://blog.rust-lang.org/2024/09/05/Rust-1.81.0.html#coreerrorerror
     if minor < 81 {
         println!("cargo:rustc-cfg=no_core_error");
+    }
+
+    // Support for custom allocators stabilized in Rust 1.100.
+    if minor < 100 {
+        println!("cargo:rustc-cfg=no_allocator_api");
     }
 }
 

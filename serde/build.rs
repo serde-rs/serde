@@ -33,6 +33,7 @@ fn main() {
     if minor >= 77 {
         println!("cargo:rustc-check-cfg=cfg(feature, values(\"result\"))");
         println!("cargo:rustc-check-cfg=cfg(if_docsrs_then_no_serde_core)");
+        println!("cargo:rustc-check-cfg=cfg(no_allocator_api)");
         println!("cargo:rustc-check-cfg=cfg(no_core_error)");
         println!("cargo:rustc-check-cfg=cfg(no_core_net)");
         println!("cargo:rustc-check-cfg=cfg(no_core_num_saturating)");

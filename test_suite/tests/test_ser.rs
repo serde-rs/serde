@@ -195,6 +195,23 @@ fn test_vec() {
     );
 }
 
+#[rustversion::since(1.100)]
+#[test]
+fn test_vec_allocator() {
+    let mut values = Vec::new_in(std::alloc::System);
+    assert_ser_tokens(&values, &[Token::Seq { len: Some(0) }, Token::SeqEnd]);
+    values.extend([1, 2]);
+    assert_ser_tokens(
+        &values,
+        &[
+            Token::Seq { len: Some(2) },
+            Token::I32(1),
+            Token::I32(2),
+            Token::SeqEnd,
+        ],
+    );
+}
+
 #[test]
 fn test_btreeset() {
     assert_ser_tokens(
@@ -209,6 +226,10 @@ fn test_btreeset() {
 
 #[test]
 fn test_hashset() {
+    assert_ser_tokens(
+        &HashSet::<u8, NotSerializable>::with_hasher(NotSerializable),
+        &[Token::Seq { len: Some(0) }, Token::SeqEnd],
+    );
     assert_ser_tokens(
         &HashSet::<isize>::new(),
         &[Token::Seq { len: Some(0) }, Token::SeqEnd],
@@ -409,6 +430,27 @@ fn test_enum() {
 #[test]
 fn test_box() {
     assert_ser_tokens(&Box::new(0i32), &[Token::I32(0)]);
+}
+
+#[rustversion::since(1.100)]
+#[test]
+fn test_box_allocator() {
+    assert_ser_tokens(&Box::new_in(0i32, std::alloc::System), &[Token::I32(0)]);
+}
+
+#[rustversion::since(1.100)]
+#[test]
+fn test_boxed_slice_allocator() {
+    let values: Box<[i32], _> = Box::new_in([1, 2], std::alloc::System);
+    assert_ser_tokens(
+        &values,
+        &[
+            Token::Seq { len: Some(2) },
+            Token::I32(1),
+            Token::I32(2),
+            Token::SeqEnd,
+        ],
+    );
 }
 
 #[test]

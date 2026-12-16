@@ -187,10 +187,10 @@ where
 macro_rules! seq_impl {
     (
         $(#[$attr:meta])*
-        $ty:ident <T $(, $typaram:ident : $bound:ident)*>
+        $ty:ident <T $(, $typaram:ident $(: $bound:ident)?)*>
     ) => {
         $(#[$attr])*
-        impl<T $(, $typaram)*> Serialize for $ty<T $(, $typaram)*>
+        impl<T $(, $typaram $(: $bound)?)*> Serialize for $ty<T $(, $typaram)*>
         where
             T: Serialize,
         {
@@ -220,7 +220,7 @@ seq_impl! {
 seq_impl! {
     #[cfg(feature = "std")]
     #[cfg_attr(docsrs, doc(cfg(feature = "std")))]
-    HashSet<T, H: BuildHasher>
+    HashSet<T, H>
 }
 
 seq_impl! {
@@ -230,9 +230,15 @@ seq_impl! {
 }
 
 seq_impl! {
-    #[cfg(any(feature = "std", feature = "alloc"))]
+    #[cfg(all(no_allocator_api, any(feature = "std", feature = "alloc")))]
     #[cfg_attr(docsrs, doc(cfg(any(feature = "std", feature = "alloc"))))]
     Vec<T>
+}
+
+seq_impl! {
+    #[cfg(all(not(no_allocator_api), any(feature = "std", feature = "alloc")))]
+    #[cfg_attr(docsrs, doc(cfg(any(feature = "std", feature = "alloc"))))]
+    Vec<T, A: Allocator>
 }
 
 seq_impl! {
@@ -483,9 +489,15 @@ deref_impl! {
 }
 
 deref_impl! {
-    #[cfg(any(feature = "std", feature = "alloc"))]
+    #[cfg(all(no_allocator_api, any(feature = "std", feature = "alloc")))]
     #[cfg_attr(docsrs, doc(cfg(any(feature = "std", feature = "alloc"))))]
     <T> Serialize for Box<T> where T: ?Sized + Serialize
+}
+
+deref_impl! {
+    #[cfg(all(not(no_allocator_api), any(feature = "std", feature = "alloc")))]
+    #[cfg_attr(docsrs, doc(cfg(any(feature = "std", feature = "alloc"))))]
+    <T, A> Serialize for Box<T, A> where T: ?Sized + Serialize, A: Allocator
 }
 
 deref_impl! {
