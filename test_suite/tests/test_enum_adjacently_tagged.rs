@@ -306,6 +306,34 @@ mod newtype {
     use super::*;
 
     #[test]
+    fn skipped_field() {
+        #[derive(Debug, Default, PartialEq)]
+        struct Skipped;
+
+        #[derive(Debug, PartialEq, Serialize, Deserialize)]
+        #[serde(tag = "t", content = "c")]
+        enum Enum {
+            Newtype(#[serde(skip)] Skipped),
+        }
+
+        assert_tokens(
+            &Enum::Newtype(Skipped),
+            &[
+                Token::Struct {
+                    name: "Enum",
+                    len: 1,
+                },
+                Token::Str("t"),
+                Token::UnitVariant {
+                    name: "Enum",
+                    variant: "Newtype",
+                },
+                Token::StructEnd,
+            ],
+        );
+    }
+
+    #[test]
     fn map_tag_only() {
         // optional newtype with no content field
         assert_de_tokens(

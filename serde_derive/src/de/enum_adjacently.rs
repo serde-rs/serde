@@ -7,8 +7,8 @@
 
 use crate::de::enum_;
 use crate::de::enum_untagged;
-use crate::de::{field_i, Parameters};
-use crate::fragment::{Fragment, Match};
+use crate::de::{effective_style, expr_is_missing, field_i, Parameters};
+use crate::fragment::{Expr, Fragment, Match};
 use crate::internals::ast::{Style, Variant};
 use crate::internals::attr;
 use crate::private;
@@ -71,10 +71,16 @@ pub(super) fn deserialize(
         let variant_index = field_i(i);
         let variant_ident = &variant.ident;
 
-        let arm = match variant.style {
-            Style::Unit => quote! {
-                _serde::#private::Ok(#this_value::#variant_ident)
-            },
+        let arm = match effective_style(variant) {
+            Style::Unit => {
+                let default = variant.fields.first().map(|field| {
+                    let default = Expr(expr_is_missing(field, cattrs));
+                    quote!((#default))
+                });
+                quote! {
+                    _serde::#private::Ok(#this_value::#variant_ident #default)
+                }
+            }
             Style::Newtype if variant.attrs.deserialize_with().is_none() => {
                 let span = variant.original.span();
                 let func = quote_spanned!(span=> _serde::#private::de::missing_field);
