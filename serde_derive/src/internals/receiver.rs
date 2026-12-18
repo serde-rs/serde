@@ -1,10 +1,12 @@
 use crate::internals::respan::respan;
-use proc_macro2::Span;
+use proc_macro2::{Span, TokenStream};
 use quote::ToTokens;
 use std::mem;
+use syn::parse::{ParseStream, Parser};
 use syn::{
-    parse_quote, Data, DeriveInput, Expr, ExprPath, GenericArgument, GenericParam, Generics, Macro,
-    Path, PathArguments, QSelf, ReturnType, Token, Type, TypeParamBound, TypePath, WherePredicate,
+    braced, parse_quote, Data, DeriveInput, Expr, ExprPath, GenericArgument, GenericParam,
+    Generics, Macro, Path, PathArguments, QSelf, ReturnType, Token, Type, TypeParamBound, TypePath,
+    WherePredicate,
 };
 
 pub fn replace_receiver(input: &mut DeriveInput) {
@@ -180,10 +182,9 @@ impl ReplaceReceiver<'_> {
                         #![cfg_attr(all(test, exhaustive), deny(non_exhaustive_omitted_patterns))]
                         GenericArgument::Type(arg) => self.visit_type_mut(arg),
                         GenericArgument::AssocType(arg) => self.visit_type_mut(&mut arg.ty),
-                        GenericArgument::Lifetime(_)
-                        | GenericArgument::Const(_)
-                        | GenericArgument::AssocConst(_)
-                        | GenericArgument::Constraint(_) => {}
+                        GenericArgument::Const(arg) => self.visit_expr_mut(arg),
+                        GenericArgument::AssocConst(arg) => self.visit_expr_mut(&mut arg.value),
+                        GenericArgument::Lifetime(_) | GenericArgument::Constraint(_) => {}
                         _ => {}
                     }
                 }
@@ -266,6 +267,24 @@ impl ReplaceReceiver<'_> {
             Expr::Binary(expr) => {
                 self.visit_expr_mut(&mut expr.left);
                 self.visit_expr_mut(&mut expr.right);
+            }
+            // Without syn's "full" feature, braced expressions are verbatim.
+            Expr::Block(_) | Expr::Verbatim(_) => {
+                let visit_braced_expr = |input: ParseStream| {
+                    let content;
+                    let brace = braced!(content in input);
+                    let mut inner = content.parse()?;
+                    if !content.is_empty() {
+                        return Err(content.error("expected a single expression"));
+                    }
+                    self.visit_expr_mut(&mut inner);
+                    let mut tokens = TokenStream::new();
+                    brace.surround(&mut tokens, |tokens| inner.to_tokens(tokens));
+                    Ok(tokens)
+                };
+                if let Ok(tokens) = visit_braced_expr.parse2(expr.to_token_stream()) {
+                    *expr = Expr::Verbatim(tokens);
+                }
             }
             Expr::Call(expr) => {
                 self.visit_expr_mut(&mut expr.func);
