@@ -773,10 +773,10 @@ impl<'de: 'a, 'a> Deserialize<'de> for &'a [u8] {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#[cfg(any(feature = "std", all(not(no_core_cstr), feature = "alloc")))]
+#[cfg(any(feature = "std", feature = "alloc"))]
 struct CStringVisitor;
 
-#[cfg(any(feature = "std", all(not(no_core_cstr), feature = "alloc")))]
+#[cfg(any(feature = "std", feature = "alloc"))]
 impl<'de> Visitor<'de> for CStringVisitor {
     type Value = CString;
 
@@ -827,7 +827,7 @@ impl<'de> Visitor<'de> for CStringVisitor {
     }
 }
 
-#[cfg(any(feature = "std", all(not(no_core_cstr), feature = "alloc")))]
+#[cfg(any(feature = "std", feature = "alloc"))]
 #[cfg_attr(docsrs, doc(cfg(any(feature = "std", feature = "alloc"))))]
 impl<'de> Deserialize<'de> for CString {
     fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
@@ -856,7 +856,7 @@ macro_rules! forwarded_impl {
 }
 
 forwarded_impl! {
-    #[cfg(any(feature = "std", all(not(no_core_cstr), feature = "alloc")))]
+    #[cfg(any(feature = "std", feature = "alloc"))]
     #[cfg_attr(docsrs, doc(cfg(any(feature = "std", feature = "alloc"))))]
     (), Box<CStr>, CString::into_boxed_c_str
 }
@@ -3099,11 +3099,11 @@ where
     }
 }
 
-#[cfg(all(feature = "std", not(no_std_atomic)))]
+#[cfg(feature = "std")]
 macro_rules! atomic_impl {
     ($($ty:ident $size:expr)*) => {
         $(
-            #[cfg(any(no_target_has_atomic, target_has_atomic = $size))]
+            #[cfg(target_has_atomic = $size)]
             #[cfg_attr(docsrs, doc(cfg(all(feature = "std", target_has_atomic = $size))))]
             impl<'de> Deserialize<'de> for $ty {
                 fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
@@ -3117,23 +3117,19 @@ macro_rules! atomic_impl {
     };
 }
 
-#[cfg(all(feature = "std", not(no_std_atomic)))]
+#[cfg(feature = "std")]
 atomic_impl! {
     AtomicBool "8"
     AtomicI8 "8"
     AtomicI16 "16"
     AtomicI32 "32"
+    AtomicI64 "64"
     AtomicIsize "ptr"
     AtomicU8 "8"
     AtomicU16 "16"
     AtomicU32 "32"
-    AtomicUsize "ptr"
-}
-
-#[cfg(all(feature = "std", not(no_std_atomic64)))]
-atomic_impl! {
-    AtomicI64 "64"
     AtomicU64 "64"
+    AtomicUsize "ptr"
 }
 
 #[cfg(any(feature = "std", not(no_core_net)))]
