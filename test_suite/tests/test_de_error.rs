@@ -1565,3 +1565,24 @@ fn test_never_type() {
         "cannot deserialize `!`",
     );
 }
+
+#[test]
+fn test_unexpected_str_truncates_long_string() {
+    use serde::de::Unexpected;
+
+    // Short strings are quoted in full, as before.
+    assert_eq!(Unexpected::Str("hello").to_string(), "string \"hello\"");
+
+    // A long string is quoted only up to a bounded prefix, with the
+    // remaining length reported, instead of expanding through `Debug`
+    // escaping to several times the input size.
+    let long = "\u{7f}".repeat(1 << 20);
+    let message = Unexpected::Str(&long).to_string();
+    assert!(message.len() < 2048, "message too long: {}", message.len());
+    assert!(message.ends_with(&format!("... and {} more bytes", long.len() - 256)));
+
+    // The cut is made at a char boundary.
+    let long = "é".repeat(300);
+    let message = Unexpected::Str(&long).to_string();
+    assert!(message.ends_with(&format!("... and {} more bytes", long.len() - 256)));
+}

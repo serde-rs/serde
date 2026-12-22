@@ -407,7 +407,28 @@ impl<'a> fmt::Display for Unexpected<'a> {
             Signed(i) => write!(formatter, "integer `{i}`"),
             Float(f) => write!(formatter, "floating point `{}`", WithDecimalPoint(f)),
             Char(c) => write!(formatter, "character `{c}`"),
-            Str(s) => write!(formatter, "string {s:?}"),
+            Str(s) => {
+                // Avoid quoting an arbitrarily long string in full: the
+                // `Debug` escaping can expand it several times over, so a
+                // type mismatch on a long input would produce an error
+                // message much larger than the input itself. Short strings
+                // are quoted as before.
+                const MAX_QUOTED: usize = 256;
+                if s.len() <= MAX_QUOTED {
+                    write!(formatter, "string {s:?}")
+                } else {
+                    let mut end = MAX_QUOTED;
+                    while !s.is_char_boundary(end) {
+                        end -= 1;
+                    }
+                    write!(
+                        formatter,
+                        "string {:?}... and {} more bytes",
+                        &s[..end],
+                        s.len() - end,
+                    )
+                }
+            }
             Bytes(_) => formatter.write_str("byte array"),
             Unit => formatter.write_str("unit value"),
             Option => formatter.write_str("Option value"),
