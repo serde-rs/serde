@@ -33,6 +33,7 @@ fn main() {
         println!("cargo:rustc-check-cfg=cfg(no_core_net)");
         println!("cargo:rustc-check-cfg=cfg(no_core_num_saturating)");
         println!("cargo:rustc-check-cfg=cfg(no_diagnostic_namespace)");
+        println!("cargo:rustc-check-cfg=cfg(no_never_type)");
     }
 
     // Support for core::num::Saturating and std::num::Saturating stabilized in Rust 1.74
@@ -57,6 +58,12 @@ fn main() {
     // https://blog.rust-lang.org/2024/09/05/Rust-1.81.0.html#coreerrorerror
     if minor < 81 {
         println!("cargo:rustc-cfg=no_core_error");
+    }
+
+    // Support for the never type stabilized in 1.100.
+    // https://blog.rust-lang.org/2026/11/12/Rust-1.100.0/#never-type
+    if minor < 100 {
+        println!("cargo:rustc-cfg=no_never_type");
     }
 }
 
