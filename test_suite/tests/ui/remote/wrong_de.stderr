@@ -5,6 +5,22 @@ error[E0308]: mismatched types
   |          ^^^^^^^^^^^ expected `u16`, found `u8`
 8 | #[serde(remote = "remote::S")]
   |                  ----------- arguments to this struct are incorrect
+9 | struct S(u8);
+  |
+note: tuple struct defined here
+ --> tests/ui/remote/wrong_de.rs:4:16
+  |
+4 |     pub struct S(pub u16);
+  |                ^
+  = note: this error originates in the derive macro `Deserialize` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0308]: mismatched types
+ --> tests/ui/remote/wrong_de.rs:7:10
+  |
+7 | #[derive(Deserialize)]
+  |          ^^^^^^^^^^^ expected `u16`, found `u8`
+8 | #[serde(remote = "remote::S")]
+  |                  ----------- arguments to this struct are incorrect
   |
 note: tuple struct defined here
  --> tests/ui/remote/wrong_de.rs:4:16
