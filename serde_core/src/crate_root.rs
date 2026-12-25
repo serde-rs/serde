@@ -38,7 +38,11 @@ macro_rules! crate_root {
             pub use std::string::{String, ToString};
 
             #[cfg(all(feature = "alloc", not(feature = "std")))]
+            pub use alloc::alloc::Allocator;
+            #[cfg(all(feature = "alloc", not(feature = "std")))]
             pub use alloc::vec::Vec;
+            #[cfg(feature = "std")]
+            pub use std::alloc::Allocator;
             #[cfg(feature = "std")]
             pub use std::vec::Vec;
 

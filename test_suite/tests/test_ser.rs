@@ -2,6 +2,7 @@
 
 use serde_derive::Serialize;
 use serde_test::{assert_ser_tokens, assert_ser_tokens_error, Configure, Token};
+use std::alloc::System;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::ffi::CString;
@@ -169,6 +170,15 @@ fn test_array() {
             Token::TupleEnd,
         ],
     );
+}
+
+#[test]
+fn test_allocator_collections() {
+    let mut values = Vec::new_in(System);
+    values.push(1i32);
+    assert_ser_tokens(&values, &[Token::Seq { len: Some(1) }, Token::I32(1), Token::SeqEnd]);
+    let boxed = Box::new_in(1i32, System);
+    assert_ser_tokens(&boxed, &[Token::I32(1)]);
 }
 
 #[test]

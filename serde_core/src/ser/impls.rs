@@ -229,10 +229,20 @@ seq_impl! {
     LinkedList<T>
 }
 
-seq_impl! {
-    #[cfg(any(feature = "std", feature = "alloc"))]
-    #[cfg_attr(docsrs, doc(cfg(any(feature = "std", feature = "alloc"))))]
-    Vec<T>
+#[cfg(any(feature = "std", feature = "alloc"))]
+#[cfg_attr(docsrs, doc(cfg(any(feature = "std", feature = "alloc"))))]
+impl<T, A> Serialize for Vec<T, A>
+where
+    T: Serialize,
+    A: Allocator,
+{
+    #[inline]
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        serializer.collect_seq(self)
+    }
 }
 
 seq_impl! {
@@ -482,10 +492,20 @@ deref_impl! {
     <'a, T> Serialize for &'a mut T where T: ?Sized + Serialize
 }
 
-deref_impl! {
-    #[cfg(any(feature = "std", feature = "alloc"))]
-    #[cfg_attr(docsrs, doc(cfg(any(feature = "std", feature = "alloc"))))]
-    <T> Serialize for Box<T> where T: ?Sized + Serialize
+#[cfg(any(feature = "std", feature = "alloc"))]
+#[cfg_attr(docsrs, doc(cfg(any(feature = "std", feature = "alloc"))))]
+impl<T, A> Serialize for Box<T, A>
+where
+    T: ?Sized + Serialize,
+    A: Allocator,
+{
+    #[inline]
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        (**self).serialize(serializer)
+    }
 }
 
 deref_impl! {
