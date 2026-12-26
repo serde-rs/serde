@@ -86,3 +86,19 @@ fn test_self() {
         type Assoc = Self;
     }
 }
+
+#[test]
+#[allow(unused_braces)]
+fn test_self_in_const_expr() {
+    type Bytes<const N: usize> = [u8; N];
+
+    #[derive(Deserialize, Serialize)]
+    struct Struct {
+        array: [u8; { Self::N }],
+        generic: Bytes<{ Self::N }>,
+    }
+
+    impl Struct {
+        const N: usize = 2;
+    }
+}
