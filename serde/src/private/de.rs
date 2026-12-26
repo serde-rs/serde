@@ -236,10 +236,12 @@ mod content {
             Content::U16(n) => Content::U16(*n),
             Content::U32(n) => Content::U32(*n),
             Content::U64(n) => Content::U64(*n),
+            Content::U128(n) => Content::U128(*n),
             Content::I8(n) => Content::I8(*n),
             Content::I16(n) => Content::I16(*n),
             Content::I32(n) => Content::I32(*n),
             Content::I64(n) => Content::I64(*n),
+            Content::I128(n) => Content::I128(*n),
             Content::F32(f) => Content::F32(*f),
             Content::F64(f) => Content::F64(*f),
             Content::Char(c) => Content::Char(*c),
@@ -268,10 +270,12 @@ mod content {
             Content::U16(n) => Unexpected::Unsigned(n as u64),
             Content::U32(n) => Unexpected::Unsigned(n as u64),
             Content::U64(n) => Unexpected::Unsigned(n),
+            Content::U128(n) => Unexpected::Unsigned(n as u64),
             Content::I8(n) => Unexpected::Signed(n as i64),
             Content::I16(n) => Unexpected::Signed(n as i64),
             Content::I32(n) => Unexpected::Signed(n as i64),
             Content::I64(n) => Unexpected::Signed(n),
+            Content::I128(n) => Unexpected::Signed(n as i64),
             Content::F32(f) => Unexpected::Float(f as f64),
             Content::F64(f) => Unexpected::Float(f),
             Content::Char(c) => Unexpected::Char(c),
@@ -378,6 +382,20 @@ mod content {
             F: de::Error,
         {
             Ok(Content::U64(value))
+        }
+
+        fn visit_u128<F>(self, value: u128) -> Result<Self::Value, F>
+        where
+            F: de::Error,
+        {
+            Ok(Content::U128(value))
+        }
+
+        fn visit_i128<F>(self, value: i128) -> Result<Self::Value, F>
+        where
+            F: de::Error,
+        {
+            Ok(Content::I128(value))
         }
 
         fn visit_f32<F>(self, value: f32) -> Result<Self::Value, F>
@@ -1061,10 +1079,12 @@ mod content {
                 Content::U16(v) => visitor.visit_u16(v),
                 Content::U32(v) => visitor.visit_u32(v),
                 Content::U64(v) => visitor.visit_u64(v),
+                Content::U128(v) => visitor.visit_u128(v),
                 Content::I8(v) => visitor.visit_i8(v),
                 Content::I16(v) => visitor.visit_i16(v),
                 Content::I32(v) => visitor.visit_i32(v),
                 Content::I64(v) => visitor.visit_i64(v),
+                Content::I128(v) => visitor.visit_i128(v),
                 _ => Err(self.invalid_type(&visitor)),
             }
         }
@@ -1080,10 +1100,12 @@ mod content {
                 Content::U16(v) => visitor.visit_u16(v),
                 Content::U32(v) => visitor.visit_u32(v),
                 Content::U64(v) => visitor.visit_u64(v),
+                Content::U128(v) => visitor.visit_u128(v),
                 Content::I8(v) => visitor.visit_i8(v),
                 Content::I16(v) => visitor.visit_i16(v),
                 Content::I32(v) => visitor.visit_i32(v),
                 Content::I64(v) => visitor.visit_i64(v),
+                Content::I128(v) => visitor.visit_i128(v),
                 _ => Err(self.invalid_type(&visitor)),
             }
         }
@@ -1133,10 +1155,12 @@ mod content {
                 Content::U16(v) => visitor.visit_u16(v),
                 Content::U32(v) => visitor.visit_u32(v),
                 Content::U64(v) => visitor.visit_u64(v),
+                Content::U128(v) => visitor.visit_u128(v),
                 Content::I8(v) => visitor.visit_i8(v),
                 Content::I16(v) => visitor.visit_i16(v),
                 Content::I32(v) => visitor.visit_i32(v),
                 Content::I64(v) => visitor.visit_i64(v),
+                Content::I128(v) => visitor.visit_i128(v),
                 Content::F32(v) => visitor.visit_f32(v),
                 Content::F64(v) => visitor.visit_f64(v),
                 Content::Char(v) => visitor.visit_char(v),
@@ -1191,6 +1215,13 @@ mod content {
             self.deserialize_integer(visitor)
         }
 
+        fn deserialize_i128<V>(self, visitor: V) -> Result<V::Value, Self::Error>
+        where
+            V: Visitor<'de>,
+        {
+            self.deserialize_integer(visitor)
+        }
+
         fn deserialize_u8<V>(self, visitor: V) -> Result<V::Value, Self::Error>
         where
             V: Visitor<'de>,
@@ -1213,6 +1244,13 @@ mod content {
         }
 
         fn deserialize_u64<V>(self, visitor: V) -> Result<V::Value, Self::Error>
+        where
+            V: Visitor<'de>,
+        {
+            self.deserialize_integer(visitor)
+        }
+
+        fn deserialize_u128<V>(self, visitor: V) -> Result<V::Value, Self::Error>
         where
             V: Visitor<'de>,
         {
@@ -1470,6 +1508,7 @@ mod content {
                 Content::Bytes(v) => visitor.visit_borrowed_bytes(v),
                 Content::U8(v) => visitor.visit_u8(v),
                 Content::U64(v) => visitor.visit_u64(v),
+                Content::U128(v) => visitor.visit_u128(v),
                 _ => Err(self.invalid_type(&visitor)),
             }
         }
@@ -2012,10 +2051,12 @@ mod content {
                 Content::U16(v) => visitor.visit_u16(v),
                 Content::U32(v) => visitor.visit_u32(v),
                 Content::U64(v) => visitor.visit_u64(v),
+                Content::U128(v) => visitor.visit_u128(v),
                 Content::I8(v) => visitor.visit_i8(v),
                 Content::I16(v) => visitor.visit_i16(v),
                 Content::I32(v) => visitor.visit_i32(v),
                 Content::I64(v) => visitor.visit_i64(v),
+                Content::I128(v) => visitor.visit_i128(v),
                 _ => Err(self.invalid_type(&visitor)),
             }
         }
@@ -2031,10 +2072,12 @@ mod content {
                 Content::U16(v) => visitor.visit_u16(v),
                 Content::U32(v) => visitor.visit_u32(v),
                 Content::U64(v) => visitor.visit_u64(v),
+                Content::U128(v) => visitor.visit_u128(v),
                 Content::I8(v) => visitor.visit_i8(v),
                 Content::I16(v) => visitor.visit_i16(v),
                 Content::I32(v) => visitor.visit_i32(v),
                 Content::I64(v) => visitor.visit_i64(v),
+                Content::I128(v) => visitor.visit_i128(v),
                 _ => Err(self.invalid_type(&visitor)),
             }
         }
@@ -2087,10 +2130,12 @@ mod content {
                 Content::U16(v) => visitor.visit_u16(v),
                 Content::U32(v) => visitor.visit_u32(v),
                 Content::U64(v) => visitor.visit_u64(v),
+                Content::U128(v) => visitor.visit_u128(v),
                 Content::I8(v) => visitor.visit_i8(v),
                 Content::I16(v) => visitor.visit_i16(v),
                 Content::I32(v) => visitor.visit_i32(v),
                 Content::I64(v) => visitor.visit_i64(v),
+                Content::I128(v) => visitor.visit_i128(v),
                 Content::F32(v) => visitor.visit_f32(v),
                 Content::F64(v) => visitor.visit_f64(v),
                 Content::Char(v) => visitor.visit_char(v),
@@ -2147,6 +2192,13 @@ mod content {
             self.deserialize_integer(visitor)
         }
 
+        fn deserialize_i128<V>(self, visitor: V) -> Result<V::Value, Self::Error>
+        where
+            V: Visitor<'de>,
+        {
+            self.deserialize_integer(visitor)
+        }
+
         fn deserialize_u8<V>(self, visitor: V) -> Result<V::Value, Self::Error>
         where
             V: Visitor<'de>,
@@ -2169,6 +2221,13 @@ mod content {
         }
 
         fn deserialize_u64<V>(self, visitor: V) -> Result<V::Value, Self::Error>
+        where
+            V: Visitor<'de>,
+        {
+            self.deserialize_integer(visitor)
+        }
+
+        fn deserialize_u128<V>(self, visitor: V) -> Result<V::Value, Self::Error>
         where
             V: Visitor<'de>,
         {
@@ -2419,6 +2478,7 @@ mod content {
                 Content::Bytes(v) => visitor.visit_borrowed_bytes(v),
                 Content::U8(v) => visitor.visit_u8(v),
                 Content::U64(v) => visitor.visit_u64(v),
+                Content::U128(v) => visitor.visit_u128(v),
                 _ => Err(self.invalid_type(&visitor)),
             }
         }
@@ -3494,5 +3554,23 @@ where
                 fields_enum: PhantomData,
             },
         )
+    }
+}
+
+#[cfg(all(test, any(feature = "alloc", feature = "std")))]
+mod tests {
+    use super::content::{Content, ContentDeserializer};
+    use crate::de::{value::Error, Deserialize};
+
+    #[test]
+    fn content_deserializer_supports_128_bit_integers() {
+        let signed = i128::deserialize(ContentDeserializer::<Error>::new(Content::I128(i128::MAX)))
+            .unwrap();
+        assert_eq!(signed, i128::MAX);
+
+        let unsigned =
+            u128::deserialize(ContentDeserializer::<Error>::new(Content::U128(u128::MAX)))
+                .unwrap();
+        assert_eq!(unsigned, u128::MAX);
     }
 }
