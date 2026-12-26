@@ -6,8 +6,8 @@ use crate::fragment::{Fragment, Stmts};
 use crate::internals::ast::{Style, Variant};
 use crate::internals::attr;
 use crate::private;
-use proc_macro2::{Literal, TokenStream};
-use quote::{quote, ToTokens};
+use proc_macro2::{Ident, Literal, Span, TokenStream};
+use quote::{format_ident, quote, ToTokens};
 
 // Generates `Deserialize::deserialize` body for an enum with
 // `serde(field_identifier)` or `serde(variant_identifier)` attribute.
@@ -271,90 +271,35 @@ fn deserialize_identifier(
     };
 
     let visit_other = if collect_other_fields {
+        let primitives = [
+            ("bool", "Bool"),
+            ("i8", "I8"),
+            ("i16", "I16"),
+            ("i32", "I32"),
+            ("i64", "I64"),
+            ("u8", "U8"),
+            ("u16", "U16"),
+            ("u32", "U32"),
+            ("u64", "U64"),
+            ("f32", "F32"),
+            ("f64", "F64"),
+            ("char", "Char"),
+        ];
+        let visit_primitives = primitives.iter().map(|(ty, content)| {
+            let visit = format_ident!("visit_{}", ty);
+            let ty = Ident::new(ty, Span::call_site());
+            let content = Ident::new(content, Span::call_site());
+            quote! {
+                fn #visit<__E>(self, __value: #ty) -> _serde::#private::Result<Self::Value, __E>
+                where
+                    __E: _serde::de::Error,
+                {
+                    _serde::#private::Ok(__Field::__other(_serde::#private::de::Content::#content(__value)))
+                }
+            }
+        });
         quote! {
-            fn visit_bool<__E>(self, __value: bool) -> _serde::#private::Result<Self::Value, __E>
-            where
-                __E: _serde::de::Error,
-            {
-                _serde::#private::Ok(__Field::__other(_serde::#private::de::Content::Bool(__value)))
-            }
-
-            fn visit_i8<__E>(self, __value: i8) -> _serde::#private::Result<Self::Value, __E>
-            where
-                __E: _serde::de::Error,
-            {
-                _serde::#private::Ok(__Field::__other(_serde::#private::de::Content::I8(__value)))
-            }
-
-            fn visit_i16<__E>(self, __value: i16) -> _serde::#private::Result<Self::Value, __E>
-            where
-                __E: _serde::de::Error,
-            {
-                _serde::#private::Ok(__Field::__other(_serde::#private::de::Content::I16(__value)))
-            }
-
-            fn visit_i32<__E>(self, __value: i32) -> _serde::#private::Result<Self::Value, __E>
-            where
-                __E: _serde::de::Error,
-            {
-                _serde::#private::Ok(__Field::__other(_serde::#private::de::Content::I32(__value)))
-            }
-
-            fn visit_i64<__E>(self, __value: i64) -> _serde::#private::Result<Self::Value, __E>
-            where
-                __E: _serde::de::Error,
-            {
-                _serde::#private::Ok(__Field::__other(_serde::#private::de::Content::I64(__value)))
-            }
-
-            fn visit_u8<__E>(self, __value: u8) -> _serde::#private::Result<Self::Value, __E>
-            where
-                __E: _serde::de::Error,
-            {
-                _serde::#private::Ok(__Field::__other(_serde::#private::de::Content::U8(__value)))
-            }
-
-            fn visit_u16<__E>(self, __value: u16) -> _serde::#private::Result<Self::Value, __E>
-            where
-                __E: _serde::de::Error,
-            {
-                _serde::#private::Ok(__Field::__other(_serde::#private::de::Content::U16(__value)))
-            }
-
-            fn visit_u32<__E>(self, __value: u32) -> _serde::#private::Result<Self::Value, __E>
-            where
-                __E: _serde::de::Error,
-            {
-                _serde::#private::Ok(__Field::__other(_serde::#private::de::Content::U32(__value)))
-            }
-
-            fn visit_u64<__E>(self, __value: u64) -> _serde::#private::Result<Self::Value, __E>
-            where
-                __E: _serde::de::Error,
-            {
-                _serde::#private::Ok(__Field::__other(_serde::#private::de::Content::U64(__value)))
-            }
-
-            fn visit_f32<__E>(self, __value: f32) -> _serde::#private::Result<Self::Value, __E>
-            where
-                __E: _serde::de::Error,
-            {
-                _serde::#private::Ok(__Field::__other(_serde::#private::de::Content::F32(__value)))
-            }
-
-            fn visit_f64<__E>(self, __value: f64) -> _serde::#private::Result<Self::Value, __E>
-            where
-                __E: _serde::de::Error,
-            {
-                _serde::#private::Ok(__Field::__other(_serde::#private::de::Content::F64(__value)))
-            }
-
-            fn visit_char<__E>(self, __value: char) -> _serde::#private::Result<Self::Value, __E>
-            where
-                __E: _serde::de::Error,
-            {
-                _serde::#private::Ok(__Field::__other(_serde::#private::de::Content::Char(__value)))
-            }
+            #(#visit_primitives)*
 
             fn visit_unit<__E>(self) -> _serde::#private::Result<Self::Value, __E>
             where
