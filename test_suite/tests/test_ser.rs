@@ -406,6 +406,19 @@ fn test_enum() {
     );
 }
 
+#[rustversion::since(1.100)]
+#[test]
+fn test_custom_allocator() {
+    use std::alloc::System;
+
+    let mut vec = Vec::new_in(System);
+    vec.push(42u8);
+    let expected = [Token::Seq { len: Some(1) }, Token::U8(42), Token::SeqEnd];
+    assert_ser_tokens(&vec, &expected);
+    assert_ser_tokens(&vec.into_boxed_slice(), &expected);
+    assert_ser_tokens(&Box::new_in(42u8, System), &[Token::U8(42)]);
+}
+
 #[test]
 fn test_box() {
     assert_ser_tokens(&Box::new(0i32), &[Token::I32(0)]);
