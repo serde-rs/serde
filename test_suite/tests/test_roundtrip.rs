@@ -1,4 +1,5 @@
 use serde_test::{assert_tokens, Configure, Token};
+use std::mem::ManuallyDrop;
 use std::net;
 
 #[macro_use]
@@ -38,4 +39,9 @@ fn socket_addr_roundtrip() {
             Token::TupleEnd,
         ],
     );
+}
+
+#[test]
+fn manually_drop_roundtrip() {
+    assert_tokens(&ManuallyDrop::new(42u32), &[Token::U32(42)]);
 }

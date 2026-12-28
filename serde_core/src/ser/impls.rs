@@ -483,6 +483,10 @@ deref_impl! {
 }
 
 deref_impl! {
+    <T> Serialize for ManuallyDrop<T> where T: ?Sized + Serialize
+}
+
+deref_impl! {
     #[cfg(any(feature = "std", feature = "alloc"))]
     #[cfg_attr(docsrs, doc(cfg(any(feature = "std", feature = "alloc"))))]
     <T> Serialize for Box<T> where T: ?Sized + Serialize

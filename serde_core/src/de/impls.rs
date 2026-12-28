@@ -2101,6 +2101,10 @@ where
 }
 
 forwarded_impl! {
+    (T), ManuallyDrop<T>, ManuallyDrop::new
+}
+
+forwarded_impl! {
     (T), RefCell<T>, RefCell::new
 }
 
