@@ -27,6 +27,11 @@ macro_rules! crate_root {
             pub use self::core::result;
             pub use self::core::time::Duration;
 
+            #[cfg(all(not(no_allocator_api), feature = "alloc", not(feature = "std")))]
+            pub use alloc::alloc::Allocator;
+            #[cfg(all(not(no_allocator_api), feature = "std"))]
+            pub use std::alloc::Allocator;
+
             #[cfg(all(feature = "alloc", not(feature = "std")))]
             pub use alloc::borrow::{Cow, ToOwned};
             #[cfg(feature = "std")]

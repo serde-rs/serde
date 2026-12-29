@@ -1049,6 +1049,70 @@ fn test_hashset() {
     );
 }
 
+#[rustversion::since(1.100)]
+#[test]
+fn test_deserialize_in() {
+    use serde::de::value::{Error, SeqDeserializer, U8Deserializer};
+    use serde::de::DeserializeIn;
+    use std::alloc::System;
+
+    // A borrowed allocator does not implement Default.
+    let alloc = System;
+    let seq = || SeqDeserializer::<_, Error>::new([1u8, 2].into_iter());
+    let vec: Vec<u8, &System> = Vec::deserialize_in(seq(), &alloc).unwrap();
+    assert_eq!(vec, [1, 2]);
+    let slice: Box<[u8], &System> = Box::deserialize_in(seq(), &alloc).unwrap();
+    assert_eq!(&*slice, &[1, 2]);
+    let byte: Box<u8, &System> =
+        Box::deserialize_in(U8Deserializer::<Error>::new(42), &alloc).unwrap();
+    assert_eq!(*byte, 42);
+
+    let bad = SeqDeserializer::<_, Error>::new([1u16, 256].into_iter());
+    assert!(Vec::<u8, _>::deserialize_in(bad, &alloc).is_err());
+}
+
+#[rustversion::since(1.100)]
+#[test]
+fn test_default_allocator() {
+    use std::alloc::System;
+
+    #[derive(Debug, PartialEq, Deserialize)]
+    struct Packet {
+        #[serde(deserialize_with = "serde::de::DeserializeIn::with_default")]
+        bytes: Vec<u8, System>,
+    }
+
+    let mut bytes = Vec::new_in(System);
+    bytes.push(42);
+    assert_de_tokens(
+        &Packet { bytes },
+        &[
+            Token::Struct {
+                name: "Packet",
+                len: 1,
+            },
+            Token::Str("bytes"),
+            Token::Seq { len: Some(1) },
+            Token::U8(42),
+            Token::SeqEnd,
+            Token::StructEnd,
+        ],
+    );
+}
+
+#[test]
+fn test_allocator_inference() {
+    use serde::de::value::{Error, SeqDeserializer, U8Deserializer};
+
+    let seq = SeqDeserializer::<_, Error>::new([1u8, 2].into_iter());
+    let bytes = Vec::deserialize(seq).unwrap();
+    let first: Option<u8> = bytes.into_iter().next();
+    assert_eq!(first, Some(1));
+
+    let byte: u8 = *Box::deserialize(U8Deserializer::<Error>::new(42)).unwrap();
+    assert_eq!(byte, 42);
+}
+
 #[test]
 fn test_vec() {
     test(

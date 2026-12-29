@@ -118,6 +118,11 @@ use crate::lib::*;
 
 pub mod value;
 
+#[cfg(all(not(no_allocator_api), any(feature = "std", feature = "alloc")))]
+mod allocator;
+#[cfg(all(not(no_allocator_api), any(feature = "std", feature = "alloc")))]
+pub use self::allocator::DeserializeIn;
+
 mod ignored_any;
 mod impls;
 
