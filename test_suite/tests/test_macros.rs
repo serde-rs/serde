@@ -652,6 +652,33 @@ fn test_internally_tagged_struct_with_flattened_field() {
 }
 
 #[test]
+fn test_internally_tagged_variant_with_skipped_flattened_field() {
+    use std::collections::BTreeMap;
+
+    #[derive(Serialize)]
+    #[serde(tag = "type")]
+    enum E {
+        A {
+            #[serde(flatten, skip_serializing)]
+            #[allow(dead_code)]
+            flat: BTreeMap<&'static str, u8>,
+        },
+    }
+
+    assert_ser_tokens(
+        &E::A {
+            flat: BTreeMap::from([("ignored", 1)]),
+        },
+        &[
+            Token::Map { len: None },
+            Token::Str("type"),
+            Token::Str("A"),
+            Token::MapEnd,
+        ],
+    );
+}
+
+#[test]
 fn test_rename_all() {
     #[derive(Serialize, Deserialize, Debug, PartialEq)]
     #[serde(rename_all = "snake_case")]
