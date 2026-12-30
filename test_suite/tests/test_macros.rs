@@ -864,3 +864,38 @@ fn test_packed_struct_can_derive_serialize() {
         t: f32,
     }
 }
+
+#[test]
+fn test_packed_struct_can_derive_serialize_transparent() {
+    #[derive(Copy, Clone, Serialize)]
+    #[repr(packed, C)]
+    #[serde(transparent)]
+    #[allow(dead_code)]
+    struct PackedC {
+        t: f32,
+    }
+
+    #[derive(Copy, Clone, Serialize)]
+    #[repr(C, packed)]
+    #[serde(transparent)]
+    #[allow(dead_code)]
+    struct CPacked {
+        t: f32,
+    }
+
+    #[derive(Copy, Clone, Serialize)]
+    #[repr(C, packed(2))]
+    #[serde(transparent)]
+    #[allow(dead_code)]
+    struct CPacked2 {
+        t: f32,
+    }
+
+    #[derive(Copy, Clone, Serialize)]
+    #[repr(packed(2), C)]
+    #[serde(transparent)]
+    #[allow(dead_code)]
+    struct Packed2C {
+        t: f32,
+    }
+}

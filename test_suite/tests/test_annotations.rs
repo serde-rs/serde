@@ -1832,6 +1832,46 @@ fn test_transparent_tuple_struct() {
 }
 
 #[test]
+fn test_transparent_packed_struct() {
+    fn serialize_u32_as_str<S>(value: &u32, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        serializer.collect_str(value)
+    }
+
+    #[derive(Serialize, Deserialize, PartialEq, Debug)]
+    #[repr(C, packed)]
+    #[serde(transparent)]
+    struct Packed {
+        a: u32,
+    }
+
+    #[derive(Serialize, Deserialize, PartialEq, Debug)]
+    #[repr(C, packed)]
+    #[serde(transparent)]
+    struct TuplePacked(u32);
+
+    #[derive(Serialize)]
+    #[repr(C, packed)]
+    #[serde(transparent)]
+    struct PackedWith {
+        #[serde(serialize_with = "serialize_u32_as_str")]
+        a: u32,
+    }
+
+    #[derive(Serialize)]
+    #[repr(C, packed)]
+    #[serde(transparent)]
+    struct TuplePackedWith(#[serde(serialize_with = "serialize_u32_as_str")] u32);
+
+    assert_tokens(&Packed { a: 1 }, &[Token::U32(1)]);
+    assert_tokens(&TuplePacked(2), &[Token::U32(2)]);
+    assert_ser_tokens(&PackedWith { a: 3 }, &[Token::Str("3")]);
+    assert_ser_tokens(&TuplePackedWith(4), &[Token::Str("4")]);
+}
+
+#[test]
 fn test_expecting_message() {
     #[derive(Deserialize, PartialEq, Debug)]
     #[serde(expecting = "something strange...")]
