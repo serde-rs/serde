@@ -803,6 +803,54 @@ fn test_unknown_field_rename_enum() {
     );
 }
 
+#[test]
+fn skip_serializing_if_once() {
+    use std::cell::Cell;
+
+    fn skip(value: &Cell<bool>) -> bool {
+        value.replace(!value.get())
+    }
+
+    #[derive(Serialize)]
+    struct Struct {
+        #[serde(skip_serializing_if = "skip")]
+        a: Cell<bool>,
+        #[serde(skip_serializing_if = "skip")]
+        b: Cell<bool>,
+    }
+
+    #[derive(Serialize)]
+    struct Tuple(u8, #[serde(skip_serializing_if = "skip")] Cell<bool>);
+
+    let value = Struct {
+        a: Cell::new(true),
+        b: Cell::new(false),
+    };
+    assert_ser_tokens(
+        &value,
+        &[
+            Token::Struct {
+                name: "Struct",
+                len: 1,
+            },
+            Token::Str("b"),
+            Token::Bool(true),
+            Token::StructEnd,
+        ],
+    );
+    assert_ser_tokens(
+        &Tuple(1, Cell::new(true)),
+        &[
+            Token::TupleStruct {
+                name: "Tuple",
+                len: 1,
+            },
+            Token::U8(1),
+            Token::TupleStructEnd,
+        ],
+    );
+}
+
 #[derive(Debug, PartialEq, Serialize)]
 struct SkipSerializingStruct<'a, B, C>
 where

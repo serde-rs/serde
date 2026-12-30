@@ -258,34 +258,15 @@ fn serialize_tuple_struct(
     fields: &[Field],
     cattrs: &attr::Container,
 ) -> Fragment {
-    let serialize_stmts =
+    let (FieldCount { checks, len }, serialize_stmts) =
         serialize_tuple_struct_visitor(fields, params, false, &TupleTrait::SerializeTupleStruct);
 
     let type_name = cattrs.name().serialize_name();
 
-    let mut serialized_fields = fields
-        .iter()
-        .enumerate()
-        .filter(|(_, field)| !field.attrs.skip_serializing())
-        .peekable();
-
-    let let_mut = mut_if(serialized_fields.peek().is_some());
-
-    let len = serialized_fields
-        .map(|(i, field)| match field.attrs.skip_serializing_if() {
-            None => quote!(1),
-            Some(path) => {
-                let index = syn::Index {
-                    index: i as u32,
-                    span: Span::call_site(),
-                };
-                let field_expr = get_member(params, field, &Member::Unnamed(index));
-                quote!(if #path(#field_expr) { 0 } else { 1 })
-            }
-        })
-        .fold(quote!(0), |sum, expr| quote!(#sum + #expr));
+    let let_mut = mut_if(!serialize_stmts.is_empty());
 
     quote_block! {
+        #checks
         let #let_mut __serde_state = _serde::Serializer::serialize_tuple_struct(__serializer, #type_name, #len)?;
         #(#serialize_stmts)*
         _serde::ser::SerializeTupleStruct::end(__serde_state)
@@ -329,7 +310,7 @@ fn serialize_struct_as_struct(
     fields: &[Field],
     cattrs: &attr::Container,
 ) -> Fragment {
-    let serialize_fields =
+    let (FieldCount { checks, len }, serialize_fields) =
         serialize_struct_visitor(fields, params, false, &StructTrait::SerializeStruct);
 
     let type_name = cattrs.name().serialize_name();
@@ -337,28 +318,11 @@ fn serialize_struct_as_struct(
     let tag_field = serialize_struct_tag_field(cattrs, &StructTrait::SerializeStruct);
     let tag_field_exists = !tag_field.is_empty();
 
-    let mut serialized_fields = fields
-        .iter()
-        .filter(|&field| !field.attrs.skip_serializing())
-        .peekable();
-
-    let let_mut = mut_if(serialized_fields.peek().is_some() || tag_field_exists);
-
-    let len = serialized_fields
-        .map(|field| match field.attrs.skip_serializing_if() {
-            None => quote!(1),
-            Some(path) => {
-                let field_expr = get_member(params, field, &field.member);
-                quote!(if #path(#field_expr) { 0 } else { 1 })
-            }
-        })
-        .fold(
-            quote!(#tag_field_exists as usize),
-            |sum, expr| quote!(#sum + #expr),
-        );
+    let let_mut = mut_if(!serialize_fields.is_empty() || tag_field_exists);
 
     quote_block! {
-        let #let_mut __serde_state = _serde::Serializer::serialize_struct(__serializer, #type_name, #len)?;
+        #checks
+        let #let_mut __serde_state = _serde::Serializer::serialize_struct(__serializer, #type_name, #len + #tag_field_exists as usize)?;
         #tag_field
         #(#serialize_fields)*
         _serde::ser::SerializeStruct::end(__serde_state)
@@ -370,18 +334,13 @@ fn serialize_struct_as_map(
     fields: &[Field],
     cattrs: &attr::Container,
 ) -> Fragment {
-    let serialize_fields =
+    let (_, serialize_fields) =
         serialize_struct_visitor(fields, params, false, &StructTrait::SerializeMap);
 
     let tag_field = serialize_struct_tag_field(cattrs, &StructTrait::SerializeMap);
     let tag_field_exists = !tag_field.is_empty();
 
-    let mut serialized_fields = fields
-        .iter()
-        .filter(|&field| !field.attrs.skip_serializing())
-        .peekable();
-
-    let let_mut = mut_if(serialized_fields.peek().is_some() || tag_field_exists);
+    let let_mut = mut_if(!serialize_fields.is_empty() || tag_field_exists);
 
     quote_block! {
         let #let_mut __serde_state = _serde::Serializer::serialize_map(__serializer, _serde::#private::None)?;
@@ -819,25 +778,10 @@ fn serialize_tuple_variant(
         TupleVariant::Untagged => TupleTrait::SerializeTuple,
     };
 
-    let serialize_stmts = serialize_tuple_struct_visitor(fields, params, true, &tuple_trait);
+    let (FieldCount { checks, len }, serialize_stmts) =
+        serialize_tuple_struct_visitor(fields, params, true, &tuple_trait);
 
-    let mut serialized_fields = fields
-        .iter()
-        .enumerate()
-        .filter(|(_, field)| !field.attrs.skip_serializing())
-        .peekable();
-
-    let let_mut = mut_if(serialized_fields.peek().is_some());
-
-    let len = serialized_fields
-        .map(|(i, field)| match field.attrs.skip_serializing_if() {
-            None => quote!(1),
-            Some(path) => {
-                let field_expr = field_i(i);
-                quote!(if #path(#field_expr) { 0 } else { 1 })
-            }
-        })
-        .fold(quote!(0), |sum, expr| quote!(#sum + #expr));
+    let let_mut = mut_if(!serialize_stmts.is_empty());
 
     match context {
         TupleVariant::ExternallyTagged {
@@ -846,6 +790,7 @@ fn serialize_tuple_variant(
             variant_name,
         } => {
             quote_block! {
+                #checks
                 let #let_mut __serde_state = _serde::Serializer::serialize_tuple_variant(
                     __serializer,
                     #type_name,
@@ -858,6 +803,7 @@ fn serialize_tuple_variant(
         }
         TupleVariant::Untagged => {
             quote_block! {
+                #checks
                 let #let_mut __serde_state = _serde::Serializer::serialize_tuple(
                     __serializer,
                     #len)?;
@@ -897,25 +843,10 @@ fn serialize_struct_variant(
         }
     };
 
-    let serialize_fields = serialize_struct_visitor(fields, params, true, &struct_trait);
+    let (FieldCount { checks, len }, serialize_fields) =
+        serialize_struct_visitor(fields, params, true, &struct_trait);
 
-    let mut serialized_fields = fields
-        .iter()
-        .filter(|&field| !field.attrs.skip_serializing())
-        .peekable();
-
-    let let_mut = mut_if(serialized_fields.peek().is_some());
-
-    let len = serialized_fields
-        .map(|field| {
-            let member = &field.member;
-
-            match field.attrs.skip_serializing_if() {
-                Some(path) => quote!(if #path(#member) { 0 } else { 1 }),
-                None => quote!(1),
-            }
-        })
-        .fold(quote!(0), |sum, expr| quote!(#sum + #expr));
+    let let_mut = mut_if(!serialize_fields.is_empty());
 
     match context {
         StructVariant::ExternallyTagged {
@@ -923,6 +854,7 @@ fn serialize_struct_variant(
             variant_name,
         } => {
             quote_block! {
+                #checks
                 let #let_mut __serde_state = _serde::Serializer::serialize_struct_variant(
                     __serializer,
                     #name,
@@ -936,6 +868,7 @@ fn serialize_struct_variant(
         }
         StructVariant::InternallyTagged { tag, variant_name } => {
             quote_block! {
+                #checks
                 let mut __serde_state = _serde::Serializer::serialize_struct(
                     __serializer,
                     #name,
@@ -952,6 +885,7 @@ fn serialize_struct_variant(
         }
         StructVariant::Untagged => {
             quote_block! {
+                #checks
                 let #let_mut __serde_state = _serde::Serializer::serialize_struct(
                     __serializer,
                     #name,
@@ -971,14 +905,9 @@ fn serialize_struct_variant_with_flatten(
     name: &Name,
 ) -> Fragment {
     let struct_trait = StructTrait::SerializeMap;
-    let serialize_fields = serialize_struct_visitor(fields, params, true, &struct_trait);
+    let (_, serialize_fields) = serialize_struct_visitor(fields, params, true, &struct_trait);
 
-    let mut serialized_fields = fields
-        .iter()
-        .filter(|&field| !field.attrs.skip_serializing())
-        .peekable();
-
-    let let_mut = mut_if(serialized_fields.peek().is_some());
+    let let_mut = mut_if(!serialize_fields.is_empty());
 
     match context {
         StructVariant::ExternallyTagged {
@@ -1052,12 +981,40 @@ fn serialize_struct_variant_with_flatten(
     }
 }
 
+struct FieldCount {
+    checks: TokenStream,
+    len: TokenStream,
+}
+
+impl FieldCount {
+    fn new() -> Self {
+        FieldCount {
+            checks: TokenStream::new(),
+            len: quote!(0),
+        }
+    }
+
+    // The length and the fields we emit must agree even for a stateful predicate.
+    fn field(&mut self, i: usize, field: &Field, field_expr: &TokenStream) -> Option<TokenStream> {
+        if let Some(path) = field.attrs.skip_serializing_if() {
+            let skip = Ident::new(&format!("__skip{}", i), Span::mixed_site());
+            self.checks.extend(quote!(let #skip = #path(#field_expr);));
+            self.len.extend(quote!(+ if #skip { 0 } else { 1 }));
+            Some(quote!(#skip))
+        } else {
+            self.len.extend(quote!(+ 1));
+            None
+        }
+    }
+}
+
 fn serialize_tuple_struct_visitor(
     fields: &[Field],
     params: &Parameters,
     is_enum: bool,
     tuple_trait: &TupleTrait,
-) -> Vec<TokenStream> {
+) -> (FieldCount, Vec<TokenStream>) {
+    let mut count = FieldCount::new();
     let mut dst_fields = Vec::new();
 
     for (i, field) in fields.iter().enumerate() {
@@ -1078,10 +1035,7 @@ fn serialize_tuple_struct_visitor(
             )
         };
 
-        let skip = field
-            .attrs
-            .skip_serializing_if()
-            .map(|path| quote!(#path(#field_expr)));
+        let skip = count.field(i, field, &field_expr);
 
         if let Some(path) = field.attrs.serialize_with() {
             field_expr = wrap_serialize_field_with(params, field.ty, path, &field_expr);
@@ -1098,7 +1052,7 @@ fn serialize_tuple_struct_visitor(
             Some(skip) => quote!(if !#skip { #ser }),
         });
     }
-    dst_fields
+    (count, dst_fields)
 }
 
 fn serialize_struct_visitor(
@@ -1106,10 +1060,11 @@ fn serialize_struct_visitor(
     params: &Parameters,
     is_enum: bool,
     struct_trait: &StructTrait,
-) -> Vec<TokenStream> {
+) -> (FieldCount, Vec<TokenStream>) {
+    let mut count = FieldCount::new();
     let mut dst_fields = Vec::new();
 
-    for field in fields {
+    for (i, field) in fields.iter().enumerate() {
         if field.attrs.skip_serializing() {
             continue;
         }
@@ -1123,10 +1078,14 @@ fn serialize_struct_visitor(
 
         let key_expr = field.attrs.name().serialize_name();
 
-        let skip = field
-            .attrs
-            .skip_serializing_if()
-            .map(|path| quote!(#path(#field_expr)));
+        let skip = match struct_trait {
+            // Flattened structs use a map with no length, so check each field inline.
+            StructTrait::SerializeMap => field
+                .attrs
+                .skip_serializing_if()
+                .map(|path| quote!(#path(#field_expr))),
+            _ => count.field(i, field, &field_expr),
+        };
 
         if let Some(path) = field.attrs.serialize_with() {
             field_expr = wrap_serialize_field_with(params, field.ty, path, &field_expr);
@@ -1166,7 +1125,7 @@ fn serialize_struct_visitor(
             }
         });
     }
-    dst_fields
+    (count, dst_fields)
 }
 
 fn wrap_serialize_field_with(
