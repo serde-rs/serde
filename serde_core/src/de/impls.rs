@@ -843,8 +843,20 @@ macro_rules! forwarded_impl {
         $(#[$attr:meta])*
         ($($id:ident),*), $ty:ty, $func:expr
     ) => {
+        forwarded_impl! {
+            $(#[$attr])*
+            ($($id),*), (), $ty, $func
+        }
+    };
+    (
+        $(#[$attr:meta])*
+        ($($id:ident),*), ($($alloc:ident) ?), $ty:ty, $func:expr
+    ) => {
         $(#[$attr])*
-        impl<'de $(, $id : Deserialize<'de>,)*> Deserialize<'de> for $ty {
+        impl<'de $(, $id : Deserialize<'de>)* $(, $alloc)*> Deserialize<'de> for $ty
+        where
+            $($alloc: Allocator + Default,)*
+        {
             fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
             where
                 D: Deserializer<'de>,
@@ -852,7 +864,7 @@ macro_rules! forwarded_impl {
                 Deserialize::deserialize(deserializer).map($func)
             }
         }
-    }
+    };
 }
 
 forwarded_impl! {
@@ -1130,98 +1142,121 @@ seq_impl!(
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#[cfg(any(feature = "std", feature = "alloc"))]
-#[cfg_attr(docsrs, doc(cfg(any(feature = "std", feature = "alloc"))))]
-impl<'de, T> Deserialize<'de> for Vec<T>
-where
-    T: Deserialize<'de>,
-{
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: Deserializer<'de>,
-    {
-        struct VecVisitor<T> {
-            marker: PhantomData<T>,
-        }
-
-        impl<'de, T> Visitor<'de> for VecVisitor<T>
+macro_rules! vec_impl {
+    ($ty:ident) => {
+        #[cfg(no_allocator_api)]
+        #[cfg(any(feature = "std", feature = "alloc"))]
+        #[cfg_attr(docsrs, doc(cfg(any(feature = "std", feature = "alloc"))))]
+        impl<'de, T> Deserialize<'de> for $ty<T>
         where
             T: Deserialize<'de>,
         {
-            type Value = Vec<T>;
-
-            fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
-                formatter.write_str("a sequence")
-            }
-
-            fn visit_seq<A>(self, mut seq: A) -> Result<Self::Value, A::Error>
-            where
-                A: SeqAccess<'de>,
-            {
-                let capacity = size_hint::cautious::<T>(seq.size_hint());
-                let mut values = Vec::<T>::with_capacity(capacity);
-
-                while let Some(value) = tri!(seq.next_element()) {
-                    values.push(value);
-                }
-
-                Ok(values)
-            }
+            vec_impl!(__internal $ty<T>, [T], [], (|cap| Vec::<T>::with_capacity(cap)));
         }
 
-        let visitor = VecVisitor {
-            marker: PhantomData,
-        };
-        deserializer.deserialize_seq(visitor)
-    }
-
-    fn deserialize_in_place<D>(deserializer: D, place: &mut Self) -> Result<(), D::Error>
-    where
-        D: Deserializer<'de>,
-    {
-        struct VecInPlaceVisitor<'a, T: 'a>(&'a mut Vec<T>);
-
-        impl<'a, 'de, T> Visitor<'de> for VecInPlaceVisitor<'a, T>
+        #[cfg(not(no_allocator_api))]
+        #[cfg(any(feature = "std", feature = "alloc"))]
+        #[cfg_attr(docsrs, doc(cfg(any(feature = "std", feature = "alloc"))))]
+        impl<'de, T, __A> Deserialize<'de> for $ty<T, __A>
         where
             T: Deserialize<'de>,
+            __A: Allocator + Default,
         {
-            type Value = ();
-
-            fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
-                formatter.write_str("a sequence")
+            vec_impl!(__internal $ty<T, __A>, [T, __A: Allocator], [__A: Allocator + Default], (|cap| $ty::<T, __A>::with_capacity_in(cap, __A::default())));
+        }
+    };
+    (__internal $type:ty, [$($gen:ident $(: $bound:ident)?),*], [$($abound:tt)*], $alloc:expr) => {
+        fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+        where
+            D: Deserializer<'de>,
+        {
+            struct VecVisitor<$($gen $(: $bound)?),*> {
+                marker: PhantomData<$type>,
             }
 
-            fn visit_seq<A>(self, mut seq: A) -> Result<Self::Value, A::Error>
+            impl<'de, $($gen $(: $bound)?),*> Visitor<'de> for VecVisitor<$($gen),*>
             where
-                A: SeqAccess<'de>,
+                T: Deserialize<'de>,
+                $($abound)*
             {
-                let hint = size_hint::cautious::<T>(seq.size_hint());
-                if let Some(additional) = hint.checked_sub(self.0.len()) {
-                    self.0.reserve(additional);
+                type Value = $type;
+
+                fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+                    formatter.write_str("a sequence")
                 }
 
-                for i in 0..self.0.len() {
-                    let next = {
-                        let next_place = InPlaceSeed(&mut self.0[i]);
-                        tri!(seq.next_element_seed(next_place))
-                    };
-                    if next.is_none() {
-                        self.0.truncate(i);
-                        return Ok(());
+                fn visit_seq<A>(self, mut seq: A) -> Result<Self::Value, A::Error>
+                where
+                    A: SeqAccess<'de>,
+                {
+                    let capacity = size_hint::cautious::<T>(seq.size_hint());
+                    let mut values = ($alloc)(capacity);
+
+                    while let Some(value) = tri!(seq.next_element()) {
+                        values.push(value);
                     }
-                }
 
-                while let Some(value) = tri!(seq.next_element()) {
-                    self.0.push(value);
+                    Ok(values)
                 }
-
-                Ok(())
             }
+
+            let visitor = VecVisitor {
+                marker: PhantomData,
+            };
+            deserializer.deserialize_seq(visitor)
         }
 
-        deserializer.deserialize_seq(VecInPlaceVisitor(place))
-    }
+        fn deserialize_in_place<D>(deserializer: D, place: &mut Self) -> Result<(), D::Error>
+        where
+            D: Deserializer<'de>,
+        {
+            struct VecInPlaceVisitor<'a, $($gen: 'a $(+ $bound)?),*>(&'a mut $type);
+
+            impl<'a, 'de, $($gen: 'a $(+ $bound)?),*> Visitor<'de> for VecInPlaceVisitor<'a, $($gen),*>
+            where
+                T: Deserialize<'de>,
+                $($abound)*
+            {
+                type Value = ();
+
+                fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+                    formatter.write_str("a sequence")
+                }
+
+                fn visit_seq<S>(self, mut seq: S) -> Result<Self::Value, S::Error>
+                where
+                    S: SeqAccess<'de>,
+                {
+                    let hint = size_hint::cautious::<T>(seq.size_hint());
+                    if let Some(additional) = hint.checked_sub(self.0.len()) {
+                        self.0.reserve(additional);
+                    }
+
+                    for i in 0..self.0.len() {
+                        let next = {
+                            let next_place = InPlaceSeed(&mut self.0[i]);
+                            tri!(seq.next_element_seed(next_place))
+                        };
+                        if next.is_none() {
+                            self.0.truncate(i);
+                            return Ok(());
+                        }
+                    }
+
+                    while let Some(value) = tri!(seq.next_element()) {
+                        self.0.push(value);
+                    }
+
+                    Ok(())
+                }
+            }
+
+            deserializer.deserialize_seq(VecInPlaceVisitor(place))
+        }
+    };
 }
+
+vec_impl!(Vec);
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -1952,15 +1987,27 @@ impl<'de> Deserialize<'de> for OsString {
 ////////////////////////////////////////////////////////////////////////////////
 
 forwarded_impl! {
-    #[cfg(any(feature = "std", feature = "alloc"))]
+    #[cfg(all(no_allocator_api, any(feature = "std", feature = "alloc")))]
     #[cfg_attr(docsrs, doc(cfg(any(feature = "std", feature = "alloc"))))]
     (T), Box<T>, Box::new
 }
 
 forwarded_impl! {
-    #[cfg(any(feature = "std", feature = "alloc"))]
+    #[cfg(all(not(no_allocator_api), any(feature = "std", feature = "alloc")))]
+    #[cfg_attr(docsrs, doc(cfg(any(feature = "std", feature = "alloc"))))]
+    (T), (A), Box<T, A>, |v| Box::<T, A>::new_in(v, A::default())
+}
+
+forwarded_impl! {
+    #[cfg(all(no_allocator_api, any(feature = "std", feature = "alloc")))]
     #[cfg_attr(docsrs, doc(cfg(any(feature = "std", feature = "alloc"))))]
     (T), Box<[T]>, Vec::into_boxed_slice
+}
+
+forwarded_impl! {
+    #[cfg(all(not(no_allocator_api), any(feature = "std", feature = "alloc")))]
+    #[cfg_attr(docsrs, doc(cfg(any(feature = "std", feature = "alloc"))))]
+    (T), (A), Box<[T], A>, Vec::into_boxed_slice
 }
 
 forwarded_impl! {

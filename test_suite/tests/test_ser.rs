@@ -425,6 +425,27 @@ fn test_boxed_slice() {
     );
 }
 
+#[rustversion::since(1.100)]
+#[test]
+fn test_custom_allocator() {
+    use std::alloc::System;
+
+    let vec: Vec<u8, System> = {
+        let mut vec = Vec::new_in(System);
+        vec.extend_from_slice(&[0, 1]);
+        vec
+    };
+    let expected = &[
+        Token::Seq { len: Some(2) },
+        Token::U8(0),
+        Token::U8(1),
+        Token::SeqEnd,
+    ];
+
+    assert_ser_tokens(&vec, expected);
+    assert_ser_tokens(&vec.into_boxed_slice(), expected);
+}
+
 #[test]
 fn test_duration() {
     assert_ser_tokens(

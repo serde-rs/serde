@@ -2384,3 +2384,39 @@ fn test_atomics() {
         test(AtomicU64::load, 8589934592u64);
     }
 }
+
+#[rustversion::since(1.100)]
+#[test]
+fn test_custom_allocator() {
+    use std::alloc::System;
+
+    test(
+        Vec::<isize, _>::new_in(System),
+        &[Token::Seq { len: Some(0) }, Token::SeqEnd],
+    );
+    let expected: Vec<u8, System> = {
+        let mut out = Vec::new_in(System);
+        out.push(0);
+        out.push(1);
+        out
+    };
+    test(
+        expected.clone(),
+        &[
+            Token::Seq { len: Some(2) },
+            Token::U8(0),
+            Token::U8(1),
+            Token::SeqEnd,
+        ],
+    );
+    test(
+        expected.into_boxed_slice(),
+        &[
+            Token::Seq { len: Some(2) },
+            Token::U8(0),
+            Token::U8(1),
+            Token::SeqEnd,
+        ],
+    );
+    test(Box::<u8, System>::new_in(42, System), &[Token::U8(42)]);
+}
