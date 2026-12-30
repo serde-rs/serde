@@ -306,6 +306,50 @@ mod newtype {
     use super::*;
 
     #[test]
+    fn field_deserialize_with() {
+        use serde::Deserialize as _;
+
+        #[derive(Debug, PartialEq)]
+        struct Foreign(u8);
+
+        fn deserialize<'de, D: serde::Deserializer<'de>>(de: D) -> Result<Foreign, D::Error> {
+            u8::deserialize(de).map(Foreign)
+        }
+
+        #[derive(Debug, PartialEq, Deserialize)]
+        #[serde(tag = "t", content = "c")]
+        enum Enum {
+            A(#[serde(deserialize_with = "deserialize")] Foreign),
+        }
+
+        let tag = Token::UnitVariant {
+            name: "Enum",
+            variant: "A",
+        };
+        assert_de_tokens(
+            &Enum::A(Foreign(1)),
+            &[
+                Token::Map { len: Some(2) },
+                Token::Str("t"),
+                tag,
+                Token::Str("c"),
+                Token::U8(1),
+                Token::MapEnd,
+            ],
+        );
+
+        assert_de_tokens_error::<Enum>(
+            &[
+                Token::Map { len: Some(1) },
+                Token::Str("t"),
+                tag,
+                Token::MapEnd,
+            ],
+            "missing field `c`",
+        );
+    }
+
+    #[test]
     fn map_tag_only() {
         // optional newtype with no content field
         assert_de_tokens(
