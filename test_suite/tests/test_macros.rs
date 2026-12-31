@@ -864,3 +864,15 @@ fn test_packed_struct_can_derive_serialize() {
         t: f32,
     }
 }
+
+#[test]
+fn test_packed_transparent_struct_serialize() {
+    #[derive(Copy, Clone, Serialize)]
+    #[serde(transparent)]
+    #[repr(C, packed)]
+    struct TransparentPacked {
+        t: u32,
+    }
+
+    assert_ser_tokens(&TransparentPacked { t: 7 }, &[Token::U32(7)]);
+}
