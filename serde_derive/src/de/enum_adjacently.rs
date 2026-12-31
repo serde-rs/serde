@@ -75,7 +75,10 @@ pub(super) fn deserialize(
             Style::Unit => quote! {
                 _serde::#private::Ok(#this_value::#variant_ident)
             },
-            Style::Newtype if variant.attrs.deserialize_with().is_none() => {
+            Style::Newtype
+                if variant.attrs.deserialize_with().is_none()
+                    && variant.fields[0].attrs.deserialize_with().is_none() =>
+            {
                 let span = variant.original.span();
                 let func = quote_spanned!(span=> _serde::#private::de::missing_field);
                 quote! {

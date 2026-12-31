@@ -6,8 +6,47 @@
     clippy::too_many_lines
 )]
 
+use serde::de::Deserializer;
+use serde::Deserialize;
 use serde_derive::{Deserialize, Serialize};
 use serde_test::{assert_de_tokens, assert_de_tokens_error, assert_tokens, Token};
+
+#[derive(Debug, PartialEq)]
+struct Foreign(i32);
+
+fn deserialize_foreign<'de, D>(deserializer: D) -> Result<Foreign, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    i32::deserialize(deserializer).map(Foreign)
+}
+
+#[derive(Debug, PartialEq, Deserialize)]
+#[serde(tag = "t", content = "c")]
+enum FieldDeserializeWith {
+    A(#[serde(deserialize_with = "deserialize_foreign")] Foreign),
+}
+
+#[test]
+fn newtype_field_deserialize_with_does_not_require_deserialize() {
+    assert_de_tokens(
+        &FieldDeserializeWith::A(Foreign(1)),
+        &[
+            Token::Struct {
+                name: "FieldDeserializeWith",
+                len: 2,
+            },
+            Token::Str("t"),
+            Token::UnitVariant {
+                name: "FieldDeserializeWith",
+                variant: "A",
+            },
+            Token::Str("c"),
+            Token::I32(1),
+            Token::StructEnd,
+        ],
+    );
+}
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "t", content = "c")]
