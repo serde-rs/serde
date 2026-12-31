@@ -6,8 +6,63 @@
     clippy::too_many_lines
 )]
 
+use serde::Deserializer;
 use serde_derive::{Deserialize, Serialize};
 use serde_test::{assert_de_tokens, assert_de_tokens_error, assert_tokens, Token};
+
+#[derive(Debug, PartialEq)]
+struct Foreign(i32);
+
+fn deserialize_foreign<'de, D>(deserializer: D) -> Result<Foreign, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    <i32 as serde::Deserialize>::deserialize(deserializer).map(Foreign)
+}
+
+#[derive(Debug, PartialEq, Deserialize)]
+#[serde(tag = "t", content = "c")]
+enum NewtypeDeserializeWith {
+    A(#[serde(deserialize_with = "deserialize_foreign")] Foreign),
+}
+
+#[test]
+fn newtype_field_deserialize_with() {
+    assert_de_tokens(
+        &NewtypeDeserializeWith::A(Foreign(1)),
+        &[
+            Token::Struct {
+                name: "NewtypeDeserializeWith",
+                len: 2,
+            },
+            Token::Str("t"),
+            Token::UnitVariant {
+                name: "NewtypeDeserializeWith",
+                variant: "A",
+            },
+            Token::Str("c"),
+            Token::I32(1),
+            Token::StructEnd,
+        ],
+    );
+    assert_de_tokens(
+        &NewtypeDeserializeWith::A(Foreign(1)),
+        &[
+            Token::Struct {
+                name: "NewtypeDeserializeWith",
+                len: 2,
+            },
+            Token::Str("c"),
+            Token::I32(1),
+            Token::Str("t"),
+            Token::UnitVariant {
+                name: "NewtypeDeserializeWith",
+                variant: "A",
+            },
+            Token::StructEnd,
+        ],
+    );
+}
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "t", content = "c")]
