@@ -425,6 +425,53 @@ fn test_boxed_slice() {
     );
 }
 
+#[rustversion::since(1.100)]
+#[test]
+fn test_custom_allocator() {
+    use std::alloc::System;
+
+    let vec: Vec<u8, System> = {
+        let mut vec = Vec::new_in(System);
+        vec.extend_from_slice(&[0, 1]);
+        vec
+    };
+    let expected = &[
+        Token::Seq { len: Some(2) },
+        Token::U8(0),
+        Token::U8(1),
+        Token::SeqEnd,
+    ];
+
+    assert_ser_tokens(&vec, expected);
+    assert_ser_tokens(&vec.into_boxed_slice(), expected);
+
+    #[derive(Serialize)]
+    struct WithAlloc<T, A: std::alloc::Allocator> {
+        vec: Vec<T, A>,
+        boxed: Box<T, A>,
+    }
+
+    let struct_val = WithAlloc {
+        vec: Vec::<u8, _>::new_in(System),
+        boxed: Box::new_in(42u8, System),
+    };
+    assert_ser_tokens(
+        &struct_val,
+        &[
+            Token::Struct {
+                name: "WithAlloc",
+                len: 2,
+            },
+            Token::Str("vec"),
+            Token::Seq { len: Some(0) },
+            Token::SeqEnd,
+            Token::Str("boxed"),
+            Token::U8(42),
+            Token::StructEnd,
+        ],
+    );
+}
+
 #[test]
 fn test_duration() {
     assert_ser_tokens(

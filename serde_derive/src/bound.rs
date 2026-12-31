@@ -193,6 +193,18 @@ pub fn with_bound(
         }
 
         fn visit_path_segment(&mut self, segment: &'ast syn::PathSegment) {
+            // Hardcoded exception, because Vec<T, A> and Box<T, A> implement
+            // Serialize and Deserialize whether or not A implements it.
+            if ["Vec", "Box"].iter().any(|m| segment.ident == m) {
+                if let syn::PathArguments::AngleBracketed(arguments) = &segment.arguments {
+                    if arguments.args.len() == 2 {
+                        if let Some(syn::GenericArgument::Type(arg)) = arguments.args.first() {
+                            self.visit_type(arg);
+                            return;
+                        }
+                    }
+                }
+            }
             self.visit_path_arguments(&segment.arguments);
         }
 

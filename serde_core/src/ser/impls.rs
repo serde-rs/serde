@@ -193,6 +193,7 @@ macro_rules! seq_impl {
         impl<T $(, $typaram)*> Serialize for $ty<T $(, $typaram)*>
         where
             T: Serialize,
+            $($typaram: $bound,)*
         {
             #[inline]
             fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
@@ -202,7 +203,24 @@ macro_rules! seq_impl {
                 serializer.collect_seq(self)
             }
         }
-    }
+    };
+    (
+        allocator_api_candidate,
+        $(#[$attr:meta])*
+        $ty:ident <T $(, $typaram:ident : $bound:ident)*>
+    ) => {
+        #[cfg(no_allocator_api)]
+        seq_impl! {
+            $(#[$attr])*
+            $ty<T $(, $typaram : $bound)*>
+        }
+
+        #[cfg(not(no_allocator_api))]
+        seq_impl! {
+            $(#[$attr])*
+            $ty<T $(, $typaram : $bound)*, __A: Allocator>
+        }
+    };
 }
 
 seq_impl! {
@@ -230,6 +248,7 @@ seq_impl! {
 }
 
 seq_impl! {
+    allocator_api_candidate,
     #[cfg(any(feature = "std", feature = "alloc"))]
     #[cfg_attr(docsrs, doc(cfg(any(feature = "std", feature = "alloc"))))]
     Vec<T>
@@ -483,9 +502,15 @@ deref_impl! {
 }
 
 deref_impl! {
-    #[cfg(any(feature = "std", feature = "alloc"))]
+    #[cfg(all(no_allocator_api, any(feature = "std", feature = "alloc")))]
     #[cfg_attr(docsrs, doc(cfg(any(feature = "std", feature = "alloc"))))]
     <T> Serialize for Box<T> where T: ?Sized + Serialize
+}
+
+deref_impl! {
+    #[cfg(all(not(no_allocator_api), any(feature = "std", feature = "alloc")))]
+    #[cfg_attr(docsrs, doc(cfg(any(feature = "std", feature = "alloc"))))]
+    <T, A> Serialize for Box<T, A> where T: ?Sized + Serialize, A: Allocator
 }
 
 deref_impl! {

@@ -33,6 +33,7 @@ fn main() {
     if minor >= 77 {
         println!("cargo:rustc-check-cfg=cfg(feature, values(\"result\"))");
         println!("cargo:rustc-check-cfg=cfg(if_docsrs_then_no_serde_core)");
+        println!("cargo:rustc-check-cfg=cfg(no_allocator_api)");
         println!("cargo:rustc-check-cfg=cfg(no_core_error)");
         println!("cargo:rustc-check-cfg=cfg(no_core_net)");
         println!("cargo:rustc-check-cfg=cfg(no_core_num_saturating)");
@@ -43,6 +44,12 @@ fn main() {
     // https://blog.rust-lang.org/2024/05/02/Rust-1.78.0.html#diagnostic-attributes
     if minor < 78 {
         println!("cargo:rustc-cfg=no_diagnostic_namespace");
+    }
+
+    // The allocator API became available in rustc 1.100
+    // https://blog.rust-lang.org/2026/11/12/Rust-1.100.0/#allocator-api
+    if minor < 100 {
+        println!("cargo:rustc-cfg=no_allocator_api");
     }
 }
 

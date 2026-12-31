@@ -2384,3 +2384,71 @@ fn test_atomics() {
         test(AtomicU64::load, 8589934592u64);
     }
 }
+
+#[rustversion::since(1.100)]
+#[test]
+fn test_custom_allocator() {
+    use std::alloc::System;
+
+    test(
+        Vec::<isize, _>::new_in(System),
+        &[Token::Seq { len: Some(0) }, Token::SeqEnd],
+    );
+    let expected: Vec<u8, System> = {
+        let mut out = Vec::new_in(System);
+        out.push(0);
+        out.push(1);
+        out
+    };
+    test(
+        expected.clone(),
+        &[
+            Token::Seq { len: Some(2) },
+            Token::U8(0),
+            Token::U8(1),
+            Token::SeqEnd,
+        ],
+    );
+    test(
+        expected.into_boxed_slice(),
+        &[
+            Token::Seq { len: Some(2) },
+            Token::U8(0),
+            Token::U8(1),
+            Token::SeqEnd,
+        ],
+    );
+
+    #[derive(Deserialize, Debug)]
+    struct WithAlloc<T, A: std::alloc::Allocator + Default> {
+        vec: Vec<T, A>,
+        boxed: Box<T, A>,
+    }
+
+    impl<T: PartialEq, A: std::alloc::Allocator + Default> PartialEq for WithAlloc<T, A> {
+        fn eq(&self, other: &Self) -> bool {
+            self.vec == other.vec && self.boxed == other.boxed
+        }
+    }
+
+    let struct_val = WithAlloc {
+        vec: Vec::<u8, _>::new_in(System),
+        boxed: Box::new_in(42u8, System),
+    };
+    test(
+        struct_val,
+        &[
+            Token::Struct {
+                name: "WithAlloc",
+                len: 2,
+            },
+            Token::Str("vec"),
+            Token::Seq { len: Some(0) },
+            Token::SeqEnd,
+            Token::Str("boxed"),
+            Token::U8(42),
+            Token::StructEnd,
+        ],
+    );
+    test(Box::<u8, System>::new_in(42, System), &[Token::U8(42)]);
+}
