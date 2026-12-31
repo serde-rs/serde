@@ -835,6 +835,18 @@ fn test_rename_all_fields() {
 }
 
 #[test]
+fn test_packed_struct_with_transparent_can_derive_serialize() {
+    #[derive(Serialize)]
+    #[serde(transparent)]
+    #[repr(C, packed)]
+    struct Packed {
+        a: u32,
+    }
+
+    assert_ser_tokens(&Packed { a: 1 }, &[Token::U32(1)]);
+}
+
+#[test]
 fn test_packed_struct_can_derive_serialize() {
     #[derive(Copy, Clone, Serialize)]
     #[repr(packed, C)]

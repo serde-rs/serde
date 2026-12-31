@@ -193,9 +193,9 @@ fn serialize_transparent(cont: &Container, params: &Parameters) -> Fragment {
         Data::Enum(_) => unreachable!(),
     };
 
-    let self_var = &params.self_var;
     let transparent_field = fields.iter().find(|f| f.attrs.transparent()).unwrap();
     let member = &transparent_field.member;
+    let field_expr = get_member(params, transparent_field, member);
 
     let path = match transparent_field.attrs.serialize_with() {
         Some(path) => quote!(#path),
@@ -206,7 +206,7 @@ fn serialize_transparent(cont: &Container, params: &Parameters) -> Fragment {
     };
 
     quote_block! {
-        #path(&#self_var.#member, __serializer)
+        #path(#field_expr, __serializer)
     }
 }
 
