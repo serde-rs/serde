@@ -978,7 +978,10 @@ fn serialize_struct_variant_with_flatten(
         .filter(|&field| !field.attrs.skip_serializing())
         .peekable();
 
-    let let_mut = mut_if(serialized_fields.peek().is_some());
+    let let_mut = mut_if(
+        serialized_fields.peek().is_some()
+            || matches!(&context, StructVariant::InternallyTagged { .. }),
+    );
 
     match context {
         StructVariant::ExternallyTagged {

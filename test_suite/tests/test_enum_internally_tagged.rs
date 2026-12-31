@@ -9,7 +9,9 @@
 mod bytes;
 
 use serde_derive::{Deserialize, Serialize};
-use serde_test::{assert_de_tokens, assert_de_tokens_error, assert_tokens, Token};
+use serde_test::{
+    assert_de_tokens, assert_de_tokens_error, assert_ser_tokens, assert_tokens, Token,
+};
 use std::collections::BTreeMap;
 use std::iter::FromIterator;
 
@@ -1453,6 +1455,30 @@ fn unit_variant_with_unknown_fields() {
             Token::SeqEnd,
         ],
         "invalid length 1, expected 0 elements in sequence",
+    );
+}
+
+#[test]
+fn variant_with_skipped_flatten() {
+    #[derive(Serialize)]
+    #[serde(tag = "type")]
+    enum E {
+        A {
+            #[serde(flatten, skip_serializing)]
+            rest: BTreeMap<String, i32>,
+        },
+    }
+
+    assert_ser_tokens(
+        &E::A {
+            rest: BTreeMap::new(),
+        },
+        &[
+            Token::Map { len: None },
+            Token::Str("type"),
+            Token::Str("A"),
+            Token::MapEnd,
+        ],
     );
 }
 
