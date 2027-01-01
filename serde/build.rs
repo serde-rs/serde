@@ -36,6 +36,7 @@ fn main() {
         println!("cargo:rustc-check-cfg=cfg(no_core_error)");
         println!("cargo:rustc-check-cfg=cfg(no_core_net)");
         println!("cargo:rustc-check-cfg=cfg(no_core_num_saturating)");
+        println!("cargo:rustc-check-cfg=cfg(no_core_range)");
         println!("cargo:rustc-check-cfg=cfg(no_diagnostic_namespace)");
     }
 
