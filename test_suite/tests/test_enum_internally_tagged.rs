@@ -9,7 +9,9 @@
 mod bytes;
 
 use serde_derive::{Deserialize, Serialize};
-use serde_test::{assert_de_tokens, assert_de_tokens_error, assert_tokens, Token};
+use serde_test::{
+    assert_de_tokens, assert_de_tokens_error, assert_ser_tokens, assert_tokens, Token,
+};
 use std::collections::BTreeMap;
 use std::iter::FromIterator;
 
@@ -1423,6 +1425,32 @@ fn containing_flatten() {
             Token::I32(0),
             Token::Str("b"),
             Token::I32(0),
+            Token::MapEnd,
+        ],
+    );
+}
+
+#[test]
+fn containing_flatten_skip_serializing() {
+    #[derive(Debug, PartialEq, Serialize)]
+    #[serde(tag = "tag")]
+    enum Data {
+        A {
+            #[serde(flatten, skip_serializing)]
+            flat: BTreeMap<String, i32>,
+        },
+    }
+
+    let data = Data::A {
+        flat: BTreeMap::new(),
+    };
+
+    assert_ser_tokens(
+        &data,
+        &[
+            Token::Map { len: None },
+            Token::Str("tag"),
+            Token::Str("A"),
             Token::MapEnd,
         ],
     );
