@@ -1028,7 +1028,7 @@ fn serialize_struct_variant_with_flatten(
         }
         StructVariant::InternallyTagged { tag, variant_name } => {
             quote_block! {
-                let #let_mut __serde_state = _serde::Serializer::serialize_map(
+                let mut __serde_state = _serde::Serializer::serialize_map(
                     __serializer,
                     _serde::#private::None)?;
                 _serde::ser::SerializeMap::serialize_entry(
